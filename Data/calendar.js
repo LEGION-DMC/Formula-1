@@ -1082,6 +1082,7 @@ const buildRaceResultPanel = (gpId, gp) => {
 
     const outList = document.createElement('div');
     outList.className = 'track-result-list';
+    if (nonFinished.length > 5) outList.classList.add('track-result-list--two');
 
     if (!nonFinished.length) {
         const empty = document.createElement('div');

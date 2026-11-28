@@ -1722,9 +1722,22 @@ body {
 .stats-left-col .stats-table-wrapper:nth-child(1) { order: 1; } /* Квалификация */
 .stats-left-col .stats-table-wrapper:nth-child(2) { order: 2; } /* Штрафы */
 .stats-left-col .stats-table-wrapper:nth-child(3) { order: 5; } /* Двигатели */
-.stats-right-col .stats-table-wrapper:nth-child(1) { order: 2; } /* Пит-стопы */
-.stats-right-col .stats-table-wrapper:nth-child(2) { order: 4; } /* Рекорды */
+.stats-right-col .stats-table-wrapper:nth-child(1) { order: 2; } /* Сходы */
+.stats-right-col .stats-table-wrapper:nth-child(2) { order: 2; } /* Пит-стопы */
+.stats-right-col .stats-table-wrapper:nth-child(3) { order: 4; } /* Рекорды */
 
+/* Блок лидеров по сходам (DNF) */
+.stats-dnf-grid { gap: 6px; }
+.stats-dnf-cell { gap: 4px; padding: 8px 38px 8px 9px; }
+.stats-dnf-note { display: none; }
+.stats-dnf-label { font-size: 0.55rem; }
+.stats-dnf-count { right: 8px; font-size: 1.35rem; }
+.stats-dnf-name { font-size: 0.72rem; }
+.stats-dnf-flag { width: 16px; height: 11px; }
+.stats-dnf-team-logo { width: 18px; height: 13px; }
+.stats-dnf-grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+}
 .stats-table-wrapper { padding: 8px; overflow-x: auto !important; }
 .stats-table { font-size: 0.8rem; }
 .stats-table thead th { font-size: 0.65rem; padding: 2px 1px; }

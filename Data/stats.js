@@ -661,6 +661,186 @@ const buildDHLStandings = data => {
     });
 };
 
+const getDNFLeader = counts => {
+    let leader = null;
+
+    Object.entries(counts).forEach(([key, count]) => {
+        if (!leader || count > leader.count) leader = { key, count };
+    });
+
+    return leader;
+};
+
+const calculateSeasonDNFLeaders = () => {
+    const trackCounts = {};
+    const trackMap = {};
+    const driverCounts = {};
+    const teamCounts = {};
+
+    getAllGPs().forEach(gpId => {
+        const results = detailedResults[gpId];
+        if (!results || !hasRealResults(gpId, false)) return;
+
+        const gp = getGPById(gpId);
+        const track = gp ? getTrackById(gp.track) : null;
+        const trackKey = track?.id || gp?.track || gpId;
+
+        if (track && !trackMap[trackKey]) trackMap[trackKey] = { track, gp };
+
+        Object.keys(results).forEach(driverId => {
+            if (driverId === '000') return;
+
+            const value = getDriverResultValue(results, driverId);
+            if (value !== 'dnf') return;
+
+            trackCounts[trackKey] = (trackCounts[trackKey] || 0) + 1;
+
+            const driver = findDriverById(driverId);
+            if (!driver) return;
+
+            driverCounts[driver.id] = (driverCounts[driver.id] || 0) + 1;
+
+            let teamName = getDriverResultTeam(results, driverId, null);
+            if (!teamName) {
+                if (isReserveTeam(driver.team)) return;
+                teamName = driver.team;
+            }
+
+            if (!teamName || isReserveTeam(teamName)) return;
+            teamCounts[teamName] = (teamCounts[teamName] || 0) + 1;
+        });
+    });
+
+    const trackLeader = getDNFLeader(trackCounts);
+    const driverLeader = getDNFLeader(driverCounts);
+    const teamLeader = getDNFLeader(teamCounts);
+
+    return {
+        track: (trackLeader && trackMap[trackLeader.key])
+            ? { ...trackMap[trackLeader.key], count: trackLeader.count }
+            : null,
+        driver: driverLeader
+            ? { driver: findDriverById(driverLeader.key), count: driverLeader.count }
+            : null,
+        team: teamLeader
+            ? { team: teamLeader.key, count: teamLeader.count }
+            : null
+    };
+};
+
+const createDNFLeadersBlock = () => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'stats-table-wrapper stats-dnf-block';
+
+    const header = document.createElement('div');
+    header.className = 'stats-dnf-header';
+    header.innerHTML = `
+        <h3 class="stats-table-title">Статистика сходов</h3>
+        <span class="stats-dnf-note">DNF</span>
+    `;
+    wrapper.appendChild(header);
+
+    const leaders = calculateSeasonDNFLeaders();
+    const grid = document.createElement('div');
+    grid.className = 'stats-dnf-grid';
+
+    const countHTML = count => count
+        ? `<span class="stats-dnf-count" title="DNF">${count}</span>`
+        : `<span class="stats-dnf-count is-empty">—</span>`;
+
+    const buildCell = ({ label, type, count, content, teamColor, dataset = {} }) => {
+        const cell = document.createElement('div');
+        cell.className = `stats-dnf-cell stats-dnf-cell--${type}`;
+        if (teamColor) cell.style.setProperty('--team-color', teamColor);
+        Object.entries(dataset).forEach(([key, value]) => {
+            cell.dataset[key] = value;
+        });
+
+        cell.innerHTML = `
+            <span class="stats-dnf-label">${label}</span>
+            <div class="stats-dnf-value">${content}</div>
+            ${countHTML(count)}
+        `;
+        return cell;
+    };
+
+    const emptyContent = `<span class="stats-dnf-name is-empty">Нет данных</span>`;
+
+    const trackName = leaders.track
+        ? (leaders.track.gp?.name || leaders.track.track.trackName)
+        : '';
+
+    const trackContent = leaders.track
+        ? `<img src="Images/Flags/${leaders.track.track.country}.svg" class="stats-dnf-flag" onerror="this.style.display='none'">
+           <span class="stats-dnf-name" title="${trackName}">${trackName}</span>`
+        : emptyContent;
+
+    const driver = leaders.driver?.driver;
+    const driverContent = driver
+        ? `<img src="${getTeamLogo(driver.team)}" class="stats-dnf-team-logo" onerror="this.style.display='none'">
+           <img src="Images/Flags/${driver.country}.svg" class="stats-dnf-flag" onerror="this.style.display='none'">
+           <span class="stats-dnf-name" title="${driver.name}">${driver.name}</span>`
+        : emptyContent;
+
+    const teamContent = leaders.team
+        ? `<img src="${getTeamLogo(leaders.team.team)}" class="stats-dnf-team-logo" onerror="this.style.display='none'">
+           <span class="stats-dnf-name" title="${leaders.team.team}">${leaders.team.team}</span>`
+        : emptyContent;
+
+    grid.append(
+        buildCell({
+            label: 'Трасса',
+            type: 'track',
+            count: leaders.track?.count,
+            content: trackContent,
+            dataset: leaders.track?.gp ? { gpId: leaders.track.gp.id } : {}
+        }),
+        buildCell({
+            label: 'Пилот',
+            type: 'driver',
+            count: leaders.driver?.count,
+            content: driverContent,
+            teamColor: driver ? getTeamColor(driver.team) : '',
+            dataset: driver ? { driverId: driver.id } : {}
+        }),
+        buildCell({
+            label: 'Команда',
+            type: 'team',
+            count: leaders.team?.count,
+            content: teamContent,
+            teamColor: leaders.team ? getTeamColor(leaders.team.team) : '',
+            dataset: leaders.team ? { team: leaders.team.team } : {}
+        })
+    );
+
+    wrapper.appendChild(grid);
+
+    wrapper.addEventListener('click', e => {
+        const cell = e.target.closest('.stats-dnf-cell');
+        if (!cell) return;
+
+        if (cell.dataset.driverId) {
+            const foundDriver = findDriverById(cell.dataset.driverId);
+            if (foundDriver) openDriverModal(foundDriver);
+            return;
+        }
+
+        if (cell.dataset.team) {
+            const teamData = getTeamData(cell.dataset.team);
+            if (teamData) openTeamModal(teamData);
+            return;
+        }
+
+        if (cell.dataset.gpId) {
+            const gp = getGPById(cell.dataset.gpId);
+            const track = gp ? getTrackById(gp.track) : null;
+            if (track && typeof openTrackModal === 'function') openTrackModal(track, gp);
+        }
+    });
+
+    return wrapper;
+};
+
 const initStatsPage = container => {
     container.style.cssText = 'display: block; padding: 20px;';
     container.innerHTML = '';
@@ -679,6 +859,7 @@ const initStatsPage = container => {
     const rightCol = document.createElement('div');
     rightCol.className = 'stats-right-col';
     rightCol.append(
+        createDNFLeadersBlock(),
         createPitstopTable(),
         createLapRecordTable()
     );

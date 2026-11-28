@@ -3886,8 +3886,8 @@ h1, h2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 5px;
-    margin-top: 15px;
-    padding-top: 15px;
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.11);
 }
 
@@ -3935,7 +3935,7 @@ h1, h2 {
 
 .tm-about {
     position: relative;
-    margin-top: 15px;
+    margin-top: 10px;
 }
 
 .tm-about-label {
@@ -4031,7 +4031,7 @@ h1, h2 {
     flex: 1;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 2px solid var(--team-color);
+    border-top: 1px solid color-mix(in srgb, var(--team-color) 65%, transparent);
 }
 
 .tm-pilots-list {
@@ -4186,6 +4186,92 @@ h1, h2 {
 .tm-meta { animation: tmUp 0.5s cubic-bezier(0.22, 0.7, 0.3, 1) 0.38s both; }
 .tm-about { animation: tmUp 0.5s cubic-bezier(0.22, 0.7, 0.3, 1) 0.46s both; }
 
+/* ============================================== */
+/* ИСТОРИЯ КОМАНДЫ В МОДАЛЬНОМ ОКНЕ               */
+/* ============================================== */
+
+.tm-history {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.tm-history-label {
+    display: block;
+    margin-bottom: 5px;
+    font-family: 'F1Title', sans-serif;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #728097;
+}
+
+.tm-history-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 3px;
+}
+
+.tm-history-item {
+    display: grid;
+    align-items: center;
+    width: 110px;
+    padding: 5px 5px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.07);
+    transition: border-color 0.2s ease, background 0.2s ease;
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+    animation: careerItemAppear 0.4s ease forwards;
+    animation-delay: var(--career-delay, 0s);
+}
+
+/* Анимация появления */
+@keyframes historyItemIn {
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.tm-history-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--team-color, #888);
+    transform: translateY(-2px);
+}
+
+.tm-history-name {
+    font-family: 'F1Title', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.3;
+    color: #dbe3ee;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tm-history-years {
+    font-family: 'F1Text', sans-serif;
+    font-size: 11px;
+    color: #949494;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Стрелочки между этапами */
+.tm-history-arrow {
+    color: #46536a;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+@keyframes historyArrowIn {
+    to { opacity: 1; }
+}
+
 .tm-bolid-shot { animation: tmRight 0.7s cubic-bezier(0.22, 0.7, 0.3, 1) 0.2s both; }
 .tm-spec { animation: tmUp 0.45s cubic-bezier(0.22, 0.7, 0.3, 1) both; }
 .tm-spec:nth-child(1) { animation-delay: 0.26s; }
@@ -4317,6 +4403,132 @@ h1, h2 {
     margin-bottom: 0;
     padding-bottom: 0;
     border-bottom: none;
+}
+
+/* ===== Блок лидеров по сходам (DNF) ===== */
+.stats-dnf-block {
+    gap: 8px;
+}
+
+.stats-dnf-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stats-dnf-header .stats-table-title {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.stats-dnf-note {
+    font-family: 'F1Text', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #777;
+    white-space: nowrap;
+}
+
+.stats-dnf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.stats-dnf-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 9px 46px 9px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.stats-dnf-cell::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--team-color, #e10600);
+}
+
+.stats-dnf-cell:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+.stats-dnf-label {
+    font-family: 'F1Text', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #8a8a8a;
+    white-space: nowrap;
+}
+
+.stats-dnf-count {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'F1Numbers', 'F1Title', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--text-light);
+    white-space: nowrap;
+}
+
+.stats-dnf-count.is-empty {
+    color: #666;
+}
+
+.stats-dnf-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.stats-dnf-flag {
+    flex-shrink: 0;
+    width: 18px;
+    height: 12px;
+    border-radius: 2px;
+    object-fit: cover;
+}
+
+.stats-dnf-team-logo {
+    flex-shrink: 0;
+    width: 20px;
+    height: 14px;
+    object-fit: contain;
+}
+
+.stats-dnf-name {
+    min-width: 0;
+    font-family: 'F1Text', sans-serif;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    color: var(--text-light);
+    overflow-wrap: anywhere;
+}
+
+.stats-dnf-name.is-empty {
+    color: #666;
 }
 
 .stats-table-container { 
@@ -6473,7 +6685,7 @@ h1, h2 {
 
 .track-result-grid {
     display: grid;
-    grid-template-columns: 1fr 260px;
+    grid-template-columns: minmax(0, 1fr) 420px;
     gap: 5px;
 }
 
