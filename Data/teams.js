@@ -17,6 +17,7 @@ const teamsData = [
         firstWin: "ГП Китая 2012",
         titles: 9,
 		champ_dri: 4,
+		wins: 143,
         
         info: "В 1994 году компания Mercedes-Benz участвовала в F1, в качестве поставщика двигателей для гоночной команды Sauber. В 2009 году Mercedes-Benz приобрела 75% контрольного пакета в команде Brawn GP, выигравшей чемпионат 2009 года. Позднее Brawn GP, переименованная в Mercedes GP, дебютировала в 2010 году. За неё выступали немецкие пилоты Нико Росберг и Михаэль Шумахер.",
 
@@ -46,6 +47,7 @@ const teamsData = [
         firstWin: "ГП Великобритании 1951",
         titles: 16,
 		champ_dri: 9,
+		wins: 250,
         
         info: "Итальянская команда, представляющая собой подразделение автомобильной компании Ferrari Gestione Sportiva, занимающееся гонками. Команда принимает участие в гонках F1 с 1950 года по сей день и является самой старой и успешной командой в чемпионате.",
 
@@ -71,6 +73,7 @@ const teamsData = [
         firstWin: "ГП Бельгии 1968",
         titles: 10,
 		champ_dri: 8,
+		wins: 206,
         
         info: "Британская команда, представляющая собой подразделение McLaren Technology Group. В разное время команда участвовала и побеждала в различных автоспортивных соревнованиях, пять раз выигрывала соревнования Can-Am, трижды выигрывала 500 миль Индианаполиса, по одному разу в гонках 24 часа Ле-Мана и 12 часов Себринга, в настоящее время команда сконцентрирована на участии в чемпионате мира F1, где 10 раз завоёвывала кубок конструкторов.",
 
@@ -96,6 +99,7 @@ const teamsData = [
         firstWin: "ГП Китая 2009",
         titles: 6,
 		champ_dri: 2,
+		wins: 134,
         
         info: "Австрийская команда, основана руководителем концерна по производству энергетических напитков Red Bull - Дитрихом Матешицем. Хотя база команды и расположена в Великобритания, но команда выступает под австрийской лицензией. Компания Ford Motor заявила о выходе принадлежащей ей команды Jaguar Racing из чемпионата F1 в сентябре 2004 года и уже ноябре Red Bull, подтвердил покупку Jaguar Racing в последний день подачи заявок на участие в сезоне 2005 года.",
 
@@ -123,6 +127,7 @@ const teamsData = [
         firstWin: "ГП Италии 2008",
         titles: 0,
 		champ_dri: 0,
+        podium: 1,
         
         info: "Итальянская команда, принадлежащая австрийскому конгломерату Red Bull GmbH. С сезона 2006 по 2019 года команда выступала под названием Toro Rosso. К сезону 2020 года была переименована в AlphaTauri. К сезону 2024 года команда была переименована в своё текущее название.",
 
@@ -151,6 +156,7 @@ const teamsData = [
         firstWin: "ГП Венгрии 2021",
         titles: 0,
 		champ_dri: 0,
+        podium: 6,
         
         info: "Французская команда, созданная на базе команды Renault. В дебютном сезоне за Альпин выступали, двукратный чемпион мира - Фернандо Алонсо и выступавший за команду Renault в 2020 году Эстебан Окон. Коллектив использовал силовые установки Renault. Резервным пилотом команды в сезоне 2021 года стал российский гонщик Даниил Квят.",
 
@@ -231,6 +237,7 @@ const teamsData = [
         firstWin: "ГП Великобритании 1979",
         titles: 9,
 		champ_dri: 7,
+		wins: 114,
         
         info: "Британская команда, созданая Фрэнком Уильямсом и Патриком Хэдом под названием Williams Grand Prix Engineering. В сезоне 1980 года команда выиграла свой первый кубок конструкторов, опередив почти вдвое по очкам занявшую 2-е место Ligier. Все шасси команды содержат приставку FW - инициалы основателя команды.",
 
@@ -256,6 +263,7 @@ const teamsData = [
         firstWin: "",
         titles: 0,
 		champ_dri: 0,
+        podium: 9,
         
         info: "Британская команда, созданная на базе команды Racing Point, после покупки бизнесменом Лоуренсом Строллом 20% процентов в компании Aston Martin. Пилотами команды на дебютный сезон стали - Лэнс Стролл, сын Лоуренса, и четырёхкратный чемпион мира - Себастьян Феттель.",
 
@@ -565,6 +573,17 @@ const splitTeamName = (fullName, shortName) => {
     return { kicker: before, name: shortName, suffix: after };
 };
 
+    const plural = (n, forms) => {
+        const num = Math.abs(Number(n)) || 0;
+        const n10 = num % 10;
+        const n100 = num % 100;
+        if (n100 >= 11 && n100 <= 19) return forms[2];
+        if (n10 === 1) return forms[0];
+        if (n10 >= 2 && n10 <= 4) return forms[1];
+        return forms[2];
+    };
+
+	
 const openTeamModal = team => {
     const drivers = getTeamDrivers(team.shortName);
     const reserveDrivers = getReserveDrivers(team.shortName);
@@ -623,15 +642,21 @@ const openTeamModal = team => {
             <span class="tm-stat-cap">${label}</span>
         </div>`;
 
+    const winStat = team.wins
+        ? statLine(plural(team.wins, ['Победа', 'Победы', 'Побед']), team.wins)
+        : statLine(plural(team.podium || 0, ['Подиум', 'Подиума', 'Подиумов']), team.podium || 0);
+
     leftColumn.innerHTML = `
         <div class="tm-panel-cap">Статистика</div>
         <div class="tm-stats-list">
             ${statLine('Дебют', team.debut)}
-            ${statLine('Гоночные сезоны', team.seasons)}
-            ${statLine('Кубки конструкторов', team.titles || 0)}
-            ${statLine('Пилоты - чемпионы', team.champ_dri || 0)}
+            ${statLine(plural(team.seasons, ['Гоночный сезон', 'Гоночных сезона', 'Гоночных сезонов']), team.seasons)}
+            ${statLine(plural(team.titles || 0, ['Кубок конструкторов', 'Кубка конструкторов', 'Кубков конструкторов']), team.titles || 0)}
+            ${statLine(plural(team.champ_dri || 0, ['Пилот - чемпион', 'Пилота - чемпиона', 'Пилотов - чемпионов']), team.champ_dri || 0)}
+            ${winStat}
             ${statLine('Первая победа', team.firstWin || '---', true)}
         </div>`;
+
 
     /* -------- центральный блок -------- */
     const nameWords = team.shortName.split(' ');
