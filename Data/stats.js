@@ -970,7 +970,7 @@ const createQualiTable = () => {
             <td colspan="6">
                 <div class="table-separator">
                     <span class="separator-line"></span>
-                    <span class="separator-text">Временная замена пилотов</span>
+                    <span class="separator-text">Замены пилотов</span>
                     <span class="separator-line"></span>
                 </div>
             </td>
