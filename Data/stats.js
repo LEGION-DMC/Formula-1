@@ -20,12 +20,12 @@ const startingGridData = [
     { position: 15, driverId: '', team: '' },
     { position: 16, driverId: '', team: '' },
 	
-    { position: 17, driverId: '', team: '' },
-    { position: 18, driverId: '', team: '' },
-    { position: 19, driverId: '', team: '' },
-    { position: 20, driverId: '', team: '' },
-    { position: 21, driverId: '', team: '' },
-    { position: 22, driverId: '', team: '', pitLane: false, penalties: false },
+    { position: 17, driverId: 'sai', team: '' },
+    { position: 18, driverId: 'alb', team: '' },
+    { position: 19, driverId: 'alo', team: '' },
+    { position: 20, driverId: 'str', team: '' },
+    { position: 21, driverId: 'bot', team: '' },
+    { position: 22, driverId: 'per', team: '', pitLane: false, penalties: true },
 ];
 /*
 const startingGridData = [
@@ -85,7 +85,7 @@ const qualiData = [
 		score2: 9, 
 		driver2: "Габриэль Бортолето" },
     { driver1: "Карлос Сайнс", 
-		score1: 16, 
+		score1: 17, 
 		score2: 5, 
 		driver2: "Алекс Албон" },
     { driver1: "Оливер Берман", 
@@ -97,12 +97,12 @@ const qualiData = [
 		score2: 5, 
 		driver2: "Франко Колапинто" },
     { driver1: "Фернандо Алонсо", 
-		score1: 19, 
+		score1: 20, 
 		score2: 2, 
 		driver2: "Лэнс Стролл" },
     { driver1: "Серхио Перес", 
 		score1: 12, 
-		score2: 9, 
+		score2: 10, 
 		driver2: "Валттери Боттас" },
 ];
 
@@ -142,9 +142,6 @@ const penaltiesData = [
     { driver: "Оливер Берман", penalties: [
         { date: "07/12/2025", count: 1 },
     ]},
-    { driver: "Габриэль Бортолето", penalties: [
-        { date: "23/11/2025", count: 2 },
-    ]},
     { driver: "Арвид Линдблад", penalties: [
         { date: "23/08/2026", count: 2 },
     ]},
@@ -156,7 +153,6 @@ const penaltiesData = [
     ]},
     { driver: "Алекс Албон", penalties: [
         { date: "08/11/2026", count: 2 },
-        { date: "23/11/2025", count: 1 },
     ]},
     { driver: "Кими Антонелли", penalties: [
         { date: "25/07/2026", count: 1 },
