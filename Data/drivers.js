@@ -568,7 +568,7 @@ const driversData = [
         hattricks: 2,
         wins: 5,
         podiums: 24,
-        poles: 12,
+        poles: 13,
 		grandslam: 1,
 		
         note: "Лидер гильдии пилотов.",
