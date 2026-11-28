@@ -267,7 +267,7 @@ const calendarData = [
 	{   id: "gp23", name: "Гран-при Катара",
 		track: "lusail",
 		tires: "123",
-		date: "2026-11-30 23:00",
+		date: "2026-11-30 00:00",
 		quali: "2026-11-29 02:00",
 		sprint: "",
 		hasSprint: false,
