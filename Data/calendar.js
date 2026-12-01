@@ -610,11 +610,7 @@ const renderCalendarCards = container => {
         if (!track) return;
 
         const raceDate = new Date(gp.date);
-        const oneHourBeforeRace = new Date(raceDate.getTime() - 5 * 60 * 1000);
-        const isPast = raceDate < now && !gp.canceled;
         const isToday = raceDate.toDateString() === now.toDateString();
-        const isFuture = raceDate > now;
-        const nearStart = isFuture && now >= oneHourBeforeRace;
         const isCanceled = gp.canceled;
         const displayNumber = isCanceled ? '-' : ++gpNumber;
 
@@ -642,7 +638,7 @@ const renderCalendarCards = container => {
         stub.className = 'calendar-card-stub';
         stub.innerHTML = `
             <span class="calendar-card-month">${dateParts.month}</span>
-            <span class="calendar-card-day">${isCanceled ? '—' : dateParts.day}</span>
+            <span class="calendar-card-day">${dateParts.day}</span>
             <span class="calendar-card-weekday">${dateParts.weekday} · ${dateParts.time}</span>
             ${badgesHtml ? `<div class="calendar-card-badges">${badgesHtml}</div>` : ''}
         `;
@@ -700,42 +696,19 @@ const renderCalendarCards = container => {
 		if (gp.canceled) {
 			footer.innerHTML = '<span class="calendar-status-text canceled">Гонка отменена</span>';
 		} else {
-			let btns = '';
+			const sessions = getAvailableSessionsForGP(gp.id);
+			const hasRecordings = sessions.length > 0;
+			const raceStarted = isEventNearOrPassed(gp.date);
+
+			let actionsHtml = '';
+			if (hasRecordings) {
+				actionsHtml = `<div class="calendar-card-actions"><button class="calendar-btn recording" data-gp-id="${gp.id}">Запись трансляции</button></div>`;
+			} else if (raceStarted) {
+				actionsHtml = '<div class="calendar-card-actions"><span class="calendar-btn disabled">Нет записи</span></div>';
+			}
+
 			let timerHtml = '';
-			let showTimer = false;
-
-			// Спец-гонка — отдельной строкой над основными кнопками
-			let specBtn = '';
-			if (gp.recordingSpecRace && getVideoUrl(gp.recordingSpecRace)) {
-				specBtn = `<button class="calendar-btn spec" data-video="${gp.recordingSpecRace}" data-title="Спец-гонка ${gp.name}">Спец-гонка</button>`;
-			}
-
-			if (gp.hasSprint && gp.recordingSprint && gp.sprint && isEventNearOrPassed(gp.sprint)) {
-				if (getVideoUrl(gp.recordingSprint)) {
-					btns += `<button class="calendar-btn sprint" data-video="${gp.recordingSprint}" data-title="Спринт ${gp.name}">Спринт</button>`;
-				}
-			}
-
-			if (gp.recordingQuali && gp.quali && isEventNearOrPassed(gp.quali)) {
-				if (getVideoUrl(gp.recordingQuali)) {
-					btns += `<button class="calendar-btn quali" data-video="${gp.recordingQuali}" data-title="Квалификация ${gp.name}">Квалификация</button>`;
-				}
-			}
-
-			if (isEventNearOrPassed(gp.date)) {
-				if (gp.recordingRace) {
-					if (getVideoUrl(gp.recordingRace)) {
-						btns += `<button class="calendar-btn race" data-video="${gp.recordingRace}" data-title="Гонка ${gp.name}">Гонка</button>`;
-					}
-				} else if (isPast) {
-					btns += '<span class="calendar-btn disabled">Нет записи</span>';
-				}
-			} else {
-				showTimer = true;
-			}
-
-			// Таймер теперь идёт ПЕРЕД кнопками
-			if (showTimer) {
+			if (!raceStarted) {
 				timerHtml = `
 					<div class="calendar-countdown">
 						<span>До гонки:</span>
@@ -749,19 +722,10 @@ const renderCalendarCards = container => {
 				`;
 			}
 
-			let actionsHtml = '';
-			if (specBtn || btns) {
-				// Инлайн-стили, чтобы раскладка не зависела от кэша CSS
-				actionsHtml = '<div class="calendar-card-actions" style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:0 0 auto;">';
-				if (specBtn) actionsHtml += `<div style="display:flex;flex:0 0 auto;">${specBtn}</div>`;
-				if (btns) actionsHtml += `<div class="calendar-card-actions-main" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:5px;">${btns}</div>`;
-				actionsHtml += '</div>';
-			}
-
 			footer.innerHTML = actionsHtml + timerHtml;
-			
+
 			const countdownEl = footer.querySelector('.calendar-countdown');
-			if (countdownEl && !btns && !specBtn) {
+			if (countdownEl && !actionsHtml) {
 				countdownEl.classList.add('no-buttons');
 			}
 		}
@@ -769,11 +733,11 @@ const renderCalendarCards = container => {
         body.appendChild(footer);
         card.append(patternDiv, stub, perf, mapDiv, body);
 
-        card.querySelectorAll('.calendar-btn[data-video]').forEach(btn => {
+        card.querySelectorAll('.calendar-btn[data-gp-id]').forEach(btn => {
             btn.addEventListener('click', e => {
                 e.stopPropagation();
                 if (typeof openVideoModal === 'function') {
-                    openVideoModal(btn.dataset.video, btn.dataset.title);
+                    openVideoModal(null, gp.name, gp.id);
                 }
             });
         });
@@ -1374,43 +1338,45 @@ const openTrackModal = (track, gp) => {
     }
 };
 
-const openVideoModal = (videoId, title) => {
-    if (!videoId) return;
+const getVideoEmbedUrl = videoUrl => {
+    if (!videoUrl) return null;
+    if (videoUrl.includes('/video/')) {
+        const id = videoUrl.split('/video/')[1];
+        if (id) return `https://rutube.ru/embed/${id.replace(/\/$/, '')}`;
+    }
+    return videoUrl;
+};
 
-    let currentGp = null;
+const openVideoModal = (videoId, title, gpId) => {
+    let currentGp = gpId ? calendarIndex.get(gpId) : null;
 
-	for (const gp of calendarData) {
-		if (
-			gp.recordingSpecRace === videoId ||
-			gp.recordingSprint === videoId ||
-			gp.recordingQuali === videoId ||
-			gp.recordingRace === videoId
-		) {
-			currentGp = gp;
-			break;
-		}
-	}
+    if (!currentGp && videoId) {
+        currentGp = calendarData.find(gp =>
+            gp.recordingSpecRace === videoId ||
+            gp.recordingSprint === videoId ||
+            gp.recordingQuali === videoId ||
+            gp.recordingRace === videoId
+        ) || null;
+    }
 
-    if (!currentGp) {
-        for (const gp of calendarData) {
+    const safeTitle = String(title || '');
+
+    if (!currentGp && safeTitle) {
+        currentGp = calendarData.find(gp => {
             const track = getTrackForGP(gp.id);
-            if (track && title.includes(gp.name.replace('Гран-при ', ''))) {
-                currentGp = gp;
-                break;
-            }
-        }
+            return track && safeTitle.includes(gp.name.replace('Гран-при ', ''));
+        }) || null;
     }
 
     const availableSessions = currentGp ? getAvailableSessionsForGP(currentGp.id) : [];
-    const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const initialSession = videoId
+        ? availableSessions.find(session => session.videoId === videoId) || null
+        : null;
 
-    const videoUrl = getVideoUrl(videoId);
-    if (!videoUrl) return;
+    // Если записи нет в календаре — воспроизводим переданное видео напрямую
+    const directUrl = (!availableSessions.length && videoId) ? getVideoUrl(videoId) : null;
 
-    if (isMobile) {
-        window.open(videoUrl, '_blank');
-        return;
-    }
+    if (!availableSessions.length && !directUrl) return;
 
     document.querySelector('.video-modal-overlay')?.remove();
 
@@ -1445,25 +1411,22 @@ const openVideoModal = (videoId, title) => {
         if (e.key === 'Escape') close();
     }
 
-    const cleanTitle = title.replace(/^(Спринт|Квалификация|Гонка)\s*/, '').trim();
+    const cleanTitle = (currentGp?.name || safeTitle.replace(/^(Спец-гонка|Спринт|Квалификация|Гонка)\s*/u, '')).trim();
+
+    const currentTrack = currentGp ? getTrackForGP(currentGp.id) : null;
+    const locationText = currentTrack ? String(currentTrack.location || '').trim() : '';
+    const ghostText = currentTrack
+        ? String(currentTrack.trackNamem || currentTrack.trackName || '').toUpperCase()
+        : '';
 
     let flagHtml = '';
-    if (currentGp) {
-        const track = getTrackForGP(currentGp.id);
-        if (track) {
-            flagHtml = `<img src="Images/Flags/${track.country}.svg" class="video-modal-flag" alt="" title="${getCountryName(track.country)}">`;
-        }
+    if (currentTrack) {
+        flagHtml = `<img src="Images/Flags/${currentTrack.country}.svg" class="video-modal-flag" alt="" title="${getCountryName(currentTrack.country)}">`;
     }
 
-    // --- RuTube-only embed ---
-    let embedUrl = videoUrl;
-    if (videoUrl.includes('/video/')) {
-        const videoIdFromUrl = videoUrl.split('/video/')[1];
-        if (videoIdFromUrl) {
-            const cleanId = videoIdFromUrl.replace(/\/$/, '');
-            embedUrl = `https://rutube.ru/embed/${cleanId}`;
-        }
-    }
+    const pattern = document.createElement('div');
+    pattern.className = 'video-modal-pattern';
+    modal.appendChild(pattern);
 
     const modalContent = document.createElement('div');
     modalContent.className = 'video-modal-content';
@@ -1474,69 +1437,103 @@ const openVideoModal = (videoId, title) => {
     const sessionsPanel = document.createElement('div');
     sessionsPanel.className = 'video-sessions-panel';
 
-    if (availableSessions.length > 1) {
-        const panelTitle = document.createElement('div');
-        panelTitle.className = 'panel-title';
-        panelTitle.textContent = 'Другие сессии';
-        sessionsPanel.appendChild(panelTitle);
-
-        const sessionsList = document.createElement('div');
-        sessionsList.className = 'sessions-list';
-
-        availableSessions.forEach(session => {
-            const isActive = session.videoId === videoId;
-            const btn = document.createElement('button');
-            btn.className = `calendar-btn ${session.type} video-session-btn${isActive ? ' active' : ''}`;
-            btn.innerHTML = `
-                <span class="btn-content">
-                    <span><span class="btn-icon">${isActive ? ' ' : ''}${session.label}</span></span>
-                </span>
-            `;
-
-            btn.addEventListener('click', () => {
-                if (session.videoId === videoId) return;
-                close();
-                openVideoModal(session.videoId, `${session.label} ${cleanTitle}`);
-            });
-
-            sessionsList.appendChild(btn);
-        });
-
-        sessionsPanel.appendChild(sessionsList);
-
-        setTimeout(() => sessionsPanel.classList.add('open'), 200);
-    }
-
     modalContent.appendChild(videoContainer);
-    if (availableSessions.length > 1) modalContent.appendChild(sessionsPanel);
     modal.appendChild(modalContent);
+
+    const cap = document.createElement('div');
+    cap.className = 'video-modal-cap';
+    cap.textContent = 'Запись трансляции';
+    videoContainer.appendChild(cap);
 
     const header = document.createElement('div');
     header.className = 'video-modal-header';
     header.innerHTML = `
-        <span class="video-modal-title">
+        <div class="video-modal-title">
             ${flagHtml}
             <span>${cleanTitle}</span>
-        </span>
+        </div>
+        ${locationText ? `<div class="video-modal-sub">${locationText}</div>` : ''}
     `;
     videoContainer.appendChild(header);
 
     const body = document.createElement('div');
     body.className = 'video-modal-body';
-
-    const iframeAttrs = `
-        width="560" 
-        height="315" 
-        src="${embedUrl}" 
-        title="${cleanTitle}"
-        frameborder="0" 
-        allowfullscreen
-        style="border: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
-        loading="lazy"
-    `;
-
-    body.innerHTML = `<iframe ${iframeAttrs}></iframe>`;
     videoContainer.appendChild(body);
+
+    const renderPreview = () => {
+        body.innerHTML = `
+            <div class="video-preview">
+                <img class="video-preview-img" src="Images/preview.webp" alt="">
+                ${ghostText ? `<div class="video-preview-ghost">${ghostText}</div>` : ''}
+            </div>
+        `;
+    };
+
+    const playSession = session => {
+        const url = session.videoUrl || getVideoUrl(session.videoId);
+        const embedUrl = getVideoEmbedUrl(url);
+        if (!embedUrl) return;
+
+        body.innerHTML = `
+            <iframe
+                width="560"
+                height="315"
+                src="${embedUrl}"
+                title="${cleanTitle}"
+                frameborder="0"
+                allowfullscreen
+                style="border: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
+                loading="lazy"
+            ></iframe>
+        `;
+    };
+
+    const sessionButtons = new Map();
+
+    const selectSession = session => {
+        const activeBtn = sessionButtons.get(session);
+        if (activeBtn && activeBtn.classList.contains('active')) return;
+
+        sessionButtons.forEach((btn, item) => {
+            btn.classList.toggle('active', item === session);
+        });
+        playSession(session);
+    };
+
+    if (availableSessions.length) {
+        const panelTitle = document.createElement('div');
+        panelTitle.className = 'panel-title';
+        panelTitle.textContent = 'Сессии';
+        sessionsPanel.appendChild(panelTitle);
+
+        const sessionsList = document.createElement('div');
+        sessionsList.className = 'sessions-list';
+
+        availableSessions.forEach((session, index) => {
+            const btn = document.createElement('button');
+            btn.className = `calendar-btn ${session.type} video-session-btn`;
+            btn.innerHTML = `
+                <span class="session-num">${String(index + 1).padStart(2, '0')}</span>
+                <span class="session-name">${session.label}</span>
+                <span class="session-play">▶</span>
+            `;
+
+            btn.addEventListener('click', () => selectSession(session));
+            sessionButtons.set(session, btn);
+            sessionsList.appendChild(btn);
+        });
+
+        sessionsPanel.appendChild(sessionsList);
+        modalContent.appendChild(sessionsPanel);
+    }
+
+    if (initialSession) {
+        selectSession(initialSession);
+    } else if (directUrl) {
+        playSession({ videoId, videoUrl: directUrl });
+    } else {
+        renderPreview();
+    }
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'video-modal-close';

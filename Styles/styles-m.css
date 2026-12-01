@@ -1932,3 +1932,67 @@ body {
 /* ============================================== */
 .driver-fullname { display: none; }
 .driver-shortname { display: inline; }
+
+/* ===== ВИДЕО МОДАЛЬНОЕ ОКНО ===== */
+.video-modal-overlay {
+    padding: 10px;
+}
+
+.video-modal {
+    max-width: 100%;
+    max-height: 100vh;
+    padding: 14px;
+    border-radius: 14px;
+}
+
+.video-modal-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+
+.video-modal-cap {
+    font-size: 9px;
+}
+
+.video-modal-title {
+    gap: 9px;
+    font-size: 20px;
+}
+
+.video-modal-flag {
+    width: 24px;
+    height: 16px;
+}
+
+.video-modal-sub {
+    font-size: 11px;
+}
+
+.video-preview-ghost {
+    display: none;
+}
+
+.video-sessions-panel {
+    padding: 12px 0 0;
+    border-left: none;
+    border-top: 1px solid rgba(225, 6, 0, 0.45);
+}
+
+.video-sessions-panel .sessions-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-top: 10px;
+    gap: 6px;
+}
+
+.video-session-btn {
+    flex: 1 1 46%;
+    width: auto;
+    min-height: 34px;
+    padding: 7px 8px;
+}
+
+.video-session-btn:hover {
+    transform: none;
+}

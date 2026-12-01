@@ -6002,6 +6002,16 @@ h1, h2 {
     color: #fff;
 }
 
+.calendar-btn.recording {
+    border-color: var(--red-accent);
+    color: var(--red-accent);
+}
+
+.calendar-btn.recording:hover {
+    background: var(--red-accent);
+    color: #fff;
+}
+
 .calendar-btn.disabled {
     border-color: #999;
     color: #999;
@@ -6893,17 +6903,17 @@ h1, h2 {
 /* ===== ВИДЕО МОДАЛЬНОЕ ОКНО ===== */
 .video-modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.85);
+    inset: 0;
     z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     opacity: 0;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.3s ease;
 }
 
 .video-modal-overlay.active {
@@ -6912,19 +6922,54 @@ h1, h2 {
 
 .video-modal {
     position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    max-width: 1000px;
-    max-height: 90vh;
-    background: #1a1a1a;
-    border-radius: 10px;
+    min-width: 0;
+    max-width: 1150px;
+    max-height: 95vh;
     overflow: hidden;
-    transform: scale(0.95) translateY(20px);
+    padding: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 16px;
+    background:
+        radial-gradient(70% 80% at 4% 100%, rgba(225, 6, 0, 0.15) 0%, transparent 65%),
+        radial-gradient(80% 90% at 100% 0%, rgba(225, 6, 0, 0.12) 0%, transparent 60%),
+        #07080b;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    transform: scale(0.94) translateY(18px);
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
 }
 
 .video-modal.active {
     transform: scale(1) translateY(0);
+}
+
+.video-modal::before {
+    content: '';
+    position: absolute;
+    left: -18%;
+    top: -40%;
+    width: 72%;
+    height: 190%;
+    z-index: 0;
+    background: linear-gradient(100deg, rgba(225, 6, 0, 0.10), transparent 62%);
+    transform: rotate(12deg);
+    pointer-events: none;
+}
+
+.video-modal-pattern {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 85%;
+    height: 108%;
+    opacity: 0.06;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(115deg, #e10600 0 2px, transparent 2px 24px);
+    mask-image: linear-gradient(165deg, #000 0%, rgba(0, 0, 0, 0.3) 45%, transparent 72%);
+    -webkit-mask-image: linear-gradient(165deg, #000 0%, rgba(0, 0, 0, 0.3) 45%, transparent 72%);
 }
 
 .video-modal-close {
@@ -6932,84 +6977,191 @@ h1, h2 {
 }
 
 .video-modal-header {
-    padding: 8px 15px 0;
+    padding: 0;
     color: #fff;
     font-family: 'F1Title', sans-serif;
 }
 
 .video-modal-flag {
-    width: 25px;
-    height: 17px;
+    flex-shrink: 0;
+    width: 31px;
+    height: 21px;
     border-radius: 2px;
     object-fit: cover;
-    vertical-align: middle;
-    margin-right: 8px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .video-modal-title {
     display: flex;
-    font-size: 18px;
-    margin-bottom: 5px;
-    background: linear-gradient(135deg, #e10600, #ff4d4d);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-top: 5px;
+    font-family: 'F1Title', sans-serif;
+    font-size: clamp(24px, 2.7vw, 33px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 10px 38px rgba(0, 0, 0, 0.6);
+    background: none;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+}
+
+.video-modal-title > span {
+    min-width: 0;
+    margin-bottom: -5px;
+}
+
+.video-modal-cap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'F1Title', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #8b96a8;
+}
+
+.video-modal-cap::before {
+    content: '';
+    width: 2px;
+    height: 11px;
+    margin-top: -2px;
+    border-radius: 1px;
+    background: #e10600;
+    flex-shrink: 0;
+}
+
+.video-modal-sub {
+    margin-top: 6px;
+    padding-left: 1px;
+    font-family: 'F1Text', sans-serif;
+    font-size: 12.5px;
+    color: #9fabbc;
 }
 
 .video-modal-body {
     position: relative;
-    padding: 15px 24px 24px;
+    flex: 1 1 auto;
     width: 100%;
+    min-height: 0;
+    margin-top: 12px;
     aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 1px solid rgba(225, 6, 0, 0.32);
+    border-radius: 11px;
+    overflow: hidden;
+    background: #000;
+}
+
+/* Превью до выбора записи */
+.video-preview {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+}
+
+.video-preview-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.video-preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent 46%);
+    pointer-events: none;
+}
+
+.video-preview-ghost {
+    position: absolute;
+    top: 8px;
+    right: 11px;
+    z-index: 1;
+    font-family: 'F1Title', sans-serif;
+    font-size: clamp(28px, 4.4vw, 48px);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 0.8px rgba(225, 6, 0, 0.4);
+    pointer-events: none;
 }
 
 /* ===== ВИДЕО МОДАЛЬНОЕ ОКНО - ПАНЕЛЬ СЕССИЙ ===== */
 .video-modal-content {
-    display: flex;
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 252px;
+    gap: 15px;
 }
 
 .video-container {
-    flex: 1;
+    min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
 
 .video-sessions-panel {
-    width: 0;
-    overflow: hidden;
-    background: #1a1a1a;
-    border-left: 1px solid #333;
+    width: auto;
+    overflow: visible;
+    background: transparent;
+    border-left: 1px solid rgba(225, 6, 0, 0.45);
+    padding-left: 15px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
 }
 
 .video-sessions-panel.open {
-    width: 160px;
+    width: auto;
 }
 
 .video-sessions-panel .panel-title {
-    padding: 11px 15px 8px;
-    color: #aaa;
-    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    color: #8b96a8;
+    font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.18em;
     font-family: 'F1Title', sans-serif;
-    border-bottom: 1px solid #333;
+    border-bottom: none;
+    flex-shrink: 0;
+}
+
+.video-sessions-panel .panel-title::before {
+    content: '';
+    width: 2px;
+    height: 10px;
+    border-radius: 1px;
+    background: #e10600;
     flex-shrink: 0;
 }
 
 .video-sessions-panel .sessions-list {
     flex: 1;
     overflow-y: auto;
-    padding: 10px 5px;
+    padding: 0;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 5px;
 }
 
 .video-sessions-panel .sessions-list::-webkit-scrollbar {
-    width: 4px;
+    width: 3px;
 }
 
 .video-sessions-panel .sessions-list::-webkit-scrollbar-track {
@@ -7017,158 +7169,100 @@ h1, h2 {
 }
 
 .video-sessions-panel .sessions-list::-webkit-scrollbar-thumb {
-    background: #444;
+    background: rgba(225, 6, 0, 0.4);
     border-radius: 2px;
 }
 
 .video-sessions-panel .sessions-list::-webkit-scrollbar-thumb:hover {
-    background: #555;
+    background: rgba(225, 6, 0, 0.6);
 }
 
-/* Базовые стили кнопок */
+/* Базовые стили кнопок сессий */
 .video-session-btn {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 7px;
     width: 100%;
-    padding: 2px 0px 0px 5px;
-    border: none;
-    background: transparent;
-    color: #ccc;
+    min-height: 30px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
+    color: #dfe6f2;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 12px;
+    letter-spacing: 0.03em;
     text-align: left;
     font-family: 'F1Title', sans-serif;
-    position: relative;
-    overflow: hidden;
+    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 
-/* Псевдоэлемент для эффекта заливки */
 .video-session-btn::before {
     content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
-    z-index: 0;
+    position: static;
+    width: 3px;
+    height: auto;
+    flex-shrink: 0;
+    border-radius: 2px;
+    background: var(--session-color, #e10600);
+    opacity: 0.9;
+    transform: none;
+    transition: none;
 }
 
-/* Контент поверх псевдоэлемента */
-.video-session-btn .btn-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
+.video-session-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: color-mix(in srgb, var(--session-color, #e10600) 45%, transparent);
+    transform: translateX(3px);
 }
 
-/* ===== СПРИНТ - ЖЁЛТЫЙ ===== */
-.video-session-btn.sprint {
-    color: #FFD700;
-    border-left: 3px solid #FFD700;
-    border-right: none;
-    border-top: none;
-    border-bottom: none;
-    border-radius: 4px;
+.session-num {
+    align-self: center;
+    min-width: 16px;
+    font-family: 'F1Numbers', sans-serif;
+    font-size: 11px;
+    color: #6b7789;
 }
 
-.video-session-btn.sprint::before {
-    background: #FFD700;
+.session-name {
+    align-self: center;
+    flex: 1;
+    margin-bottom: -2px;
 }
 
-.video-session-btn.sprint:not(.active):hover {
-    color: #000;
+.session-play {
+    align-self: center;
+    font-size: 10px;
+    opacity: 0.55;
 }
 
-.video-session-btn.sprint:not(.active):hover::before {
-    transform: translateX(0);
+/* Цвета сессий */
+.video-session-btn.spec { --session-color: #a855f7; color: #dfe6f2; border: 1px solid transparent; }
+.video-session-btn.sprint { --session-color: #ffd700; color: #dfe6f2; border: 1px solid transparent; }
+.video-session-btn.quali { --session-color: #00cc66; color: #dfe6f2; border: 1px solid transparent; }
+.video-session-btn.race { --session-color: #e10600; color: #dfe6f2; border: 1px solid transparent; }
+
+/* Активная сессия */
+.video-session-btn.active {
+    background: var(--session-color, #e10600);
+    color: #fff;
+    border-color: transparent;
+    transform: none;
 }
 
-/* Активная кнопка спринта */
 .video-session-btn.sprint.active {
-    background: #FFD700;
     color: #000;
 }
 
-/* ===== КВАЛИФИКАЦИЯ - ЗЕЛЁНЫЙ ===== */
-.video-session-btn.quali {
-    color: #00CC66;
-    border-left: 3px solid #00CC66;
-    border-right: none;
-    border-top: none;
-    border-bottom: none;
-    border-radius: 4px;
+.video-session-btn.active .session-num,
+.video-session-btn.active .session-play {
+    color: inherit;
+    opacity: 0.75;
 }
 
-.video-session-btn.quali::before {
-    background: #00CC66;
-}
-
-.video-session-btn.quali:not(.active):hover::before {
-    transform: translateX(0);
-}
-
-/* Активная кнопка квалификации */
-.video-session-btn.quali.active {
-    background: #00CC66;
-    color: #fff;
-}
-
-/* ===== ГОНКА - КРАСНЫЙ ===== */
-.video-session-btn.race {
-    color: #E10600;
-    border-left: 3px solid #E10600;
-    border-right: none;
-    border-top: none;
-    border-bottom: none;
-    border-radius: 4px;
-}
-
-.video-session-btn.race::before {
-    background: #E10600;
-}
-
-.video-session-btn.race:not(.active):hover {
-    color: #fff;
-}
-
-.video-session-btn.race:not(.active):hover::before {
-    transform: translateX(0);
-}
-
-/* Активная кнопка гонки */
-.video-session-btn.race.active {
-    background: #E10600;
-    color: #fff;
-}
-
-/* ===== СПЕЦ-ГОНКА - ФИОЛЕТОВЫЙ ===== */
-.video-session-btn.spec {
-    color: #A855F7;
-    border-left: 3px solid #A855F7;
-    border-right: none;
-    border-top: none;
-    border-bottom: none;
-    border-radius: 4px;
-}
-
-.video-session-btn.spec::before {
-    background: #A855F7;
-}
-
-.video-session-btn.spec:not(.active):hover {
-    color: #fff;
-}
-
-.video-session-btn.spec:not(.active):hover::before {
-    transform: translateX(0);
-}
-
-/* Активная кнопка спец-гонки */
-.video-session-btn.spec.active {
-    background: #A855F7;
-    color: #fff;
+.video-session-btn.active::before {
+    background: rgba(0, 0, 0, 0.35);
 }
 
 
