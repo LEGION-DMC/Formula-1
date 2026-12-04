@@ -285,8 +285,8 @@ const calendarData = [
 		hasSprint: false,
 		canceled: false,
 		recordingSprint: "",
-		recordingQuali: "",
-		recordingRace: ""
+		recordingQuali: "68534343d93c49b039b982c247be012b",
+		recordingRace: "5023b3585373e76e4575269a0398fdf9"
 	}
 ];
 
