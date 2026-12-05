@@ -8250,6 +8250,16 @@ h1, h2 {
     opacity: 0.85;
 }
 
+.mg-grid-cell.is-empty {
+    cursor: default;
+    border-style: dashed;
+    background: transparent;
+}
+
+.mg-grid-cell.is-empty .mg-grid-name {
+    color: var(--mg-text-dim, #8a8f98);
+}
+
 /* ---------- Соседние этапы (в стиле модальных карточек) ---------- */
 
 .mg-around {

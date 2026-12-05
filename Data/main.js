@@ -1480,35 +1480,54 @@ const mgRecordsCell = data => {
 /* ---------- Стартовая решётка ---------- */
 
 const mgRealGridData = () => {
-    if (typeof startingGridData === 'undefined') return [];
+    if (typeof startingGridData === 'undefined' || !Array.isArray(startingGridData)) return [];
+
     return startingGridData
-        .filter(item => item.driverId)
+        .filter(item => item && item.position)
         .map(item => {
-            const driver = findDriverByShortId(item.driverId);
-            if (!driver) return null;
+            const rawId = String(item.driverId || '').trim();
+            const hasDriver = rawId && rawId !== '000' && rawId !== '0';
+            const driver = hasDriver ? findDriverByShortId(rawId) : null;
+
+            // Пилот указан, но не найден в базе — считаем позицию пустой
+            const filled = Boolean(driver);
+
             return {
-                position: item.position,
-                driver,
-                team: item.team || driver.team,
-                pole: item.position === 1,
+                position: Number(item.position),
+                driver: filled ? driver : null,
+                team: filled ? (item.team || driver.team) : null,
+                pole: Number(item.position) === 1 && filled,
                 penalty: Boolean(item.penalties),
-                pitLane: Boolean(item.pitLane)
+                pitLane: Boolean(item.pitLane),
+                filled
             };
         })
         .filter(Boolean)
         .sort((a, b) => a.position - b.position);
 };
 
-const mgGridCell = (item, extra = '') => `
-    <button type="button" class="mg-grid-cell ${extra} ${item.pole ? 'is-pole' : ''} ${item.penalty ? 'is-penalty' : ''}"
-        style="--tc:${getTeamColor(item.team)};order:${item.position}"
-        data-driver-id="${item.driver.id}"
-        aria-label="${item.driver.name} · ${item.team}"
-        title="${item.driver.name} · ${item.team}">
-        <span class="mg-grid-pos">${item.position}</span>
-        <span class="mg-grid-name">${getDriverShortName(item.driver).slice(0, 3).toUpperCase()}</span>
-        ${mgLogo(item.team, 'mg-grid-logo')}
-    </button>`;
+const mgGridCell = (item, extra = '') => {
+    if (!item.filled) {
+        return `
+            <div class="mg-grid-cell is-empty ${extra}"
+                style="order:${item.position}"
+                aria-label="Позиция ${item.position} · нет пилота">
+                <span class="mg-grid-pos">${item.position}</span>
+                <span class="mg-grid-name">—</span>
+            </div>`;
+    }
+
+    return `
+        <button type="button" class="mg-grid-cell ${extra} ${item.pole ? 'is-pole' : ''} ${item.penalty ? 'is-penalty' : ''}"
+            style="--tc:${getTeamColor(item.team)};order:${item.position}"
+            data-driver-id="${item.driver.id}"
+            aria-label="${item.driver.name} · ${item.team}"
+            title="${item.driver.name} · ${item.team}">
+            <span class="mg-grid-pos">${item.position}</span>
+            <span class="mg-grid-name">${getDriverShortName(item.driver).slice(0, 3).toUpperCase()}</span>
+            ${mgLogo(item.team, 'mg-grid-logo')}
+        </button>`;
+};
 
 const mgGridCompactMQ = window.matchMedia('(max-width: 900px)');
 
@@ -1544,11 +1563,13 @@ const mgPitRow = pit => `
 
 const mgGridSection = data => {
     const all = mgRealGridData();
-    const grid = all.filter(item => !item.pitLane);
-    const pit = all.filter(item => item.pitLane);
+    const hasAnyDriver = all.some(item => item.filled);
 
-    // Решётки нет — квалификация ещё не состоялась
-    if (!all.length) {
+    const grid = all.filter(item => !item.pitLane);
+    const pit = all.filter(item => item.pitLane && item.filled); // в пит-лейне пустые не нужны
+
+    // Ни одной заполненной ячейки — квалификация ещё не состоялась
+    if (!hasAnyDriver) {
         const quali = data.nextGP?.quali ? formatDateLong(data.nextGP.quali) : '';
         return `
             <article class="mg-card mg-grid-sec">
@@ -1569,7 +1590,7 @@ const mgGridSection = data => {
             </article>`;
     }
 
-    // Решётка есть — spoiler-оверлей
+    // Есть хотя бы один пилот — рисуем все позиции, пустые как «—»
     return `
         <article class="mg-card mg-grid-sec">
             <div class="mg-grid-head">
