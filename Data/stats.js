@@ -20,12 +20,12 @@ const startingGridData = [
     { position: 15, driverId: '000', team: '' },
     { position: 16, driverId: '000', team: '' },
 	
-    { position: 17, driverId: '000', team: '' },
-    { position: 18, driverId: '000', team: '' },
-    { position: 19, driverId: '000', team: '' },
-    { position: 20, driverId: '000', team: '' },
-    { position: 21, driverId: '000', team: '' },
-    { position: 22, driverId: '000', team: '', pitLane: false, penalties: false },
+    { position: 17, driverId: 'alb', team: '' },
+    { position: 18, driverId: 'cam', team: '' },
+    { position: 19, driverId: 'alo', team: '' },
+    { position: 20, driverId: 'str', team: '' },
+    { position: 21, driverId: 'bot', team: '' },
+    { position: 22, driverId: 'per', team: '', pitLane: false, penalties: false },
 ];
 /*
 const startingGridData = [
