@@ -8,6 +8,14 @@ document.addEventListener('DOMContentLoaded', () => {
         { label: 'Пилоты', id: 'drivers' }
     ];
 
+    const menuIcons = {
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>',
+        results: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg>',
+        stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-6M9 20V9M14 20v-4M19 20V5"/><path d="M2 20h20"/></svg>',
+        teams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z"/><path d="m9 12.5 2 2 4.5-4.5"/></svg>',
+        drivers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'
+    };
+
     const body = document.body;
 
     const navMenu = document.createElement('div');
@@ -30,26 +38,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const nav = document.createElement('nav');
     nav.className = 'menu-nav';
 
-    const navLogo = document.createElement('img');
-    navLogo.src = 'Images/logo.png';
-    navLogo.alt = 'F1 Logo';
-    navLogo.className = 'menu-nav-logo';
-    navLogo.title = 'На главную';
-
-    nav.appendChild(navLogo);
-
     menuItems.filter(item => !item.isDefault).forEach(item => {
         const btn = document.createElement('button');
         btn.className = 'menu-item';
         btn.dataset.tab = item.id;
-        btn.textContent = item.label;
+        btn.setAttribute('aria-label', item.label);
+        btn.title = item.label;
+        btn.innerHTML = `
+            <span class="menu-icon" aria-hidden="true">${menuIcons[item.id] || ''}</span>
+            <span class="menu-label">${item.label}</span>
+        `;
         nav.appendChild(btn);
     });
-
-    const burgerBtn = document.createElement('button');
-    burgerBtn.className = 'burger-btn';
-    burgerBtn.setAttribute('aria-label', 'Меню');
-    burgerBtn.innerHTML = '<span></span><span></span><span></span>';
 
     const contentArea = document.createElement('div');
     contentArea.className = 'content-area';
@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
     navMenu.appendChild(seasonDiv);
     navMenu.appendChild(divider);
     navMenu.appendChild(nav);
-    navMenu.appendChild(burgerBtn);
 
     body.insertBefore(contentArea, body.firstChild);
     body.insertBefore(navMenu, body.firstChild);
@@ -113,7 +112,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setActiveButton(tabId) {
         allMenuButtons.forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === tabId);
+            const isActive = btn.dataset.tab === tabId;
+            btn.classList.toggle('active', isActive);
+            if (isActive) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
         });
     }
 
@@ -124,32 +126,16 @@ document.addEventListener('DOMContentLoaded', () => {
 	if (typeof applyDebutFromCareer === 'function') applyDebutFromCareer();
 	if (typeof applyShortNames === 'function') applyShortNames();
 
-    function closeNavIfOpen() {
-        if (nav.classList.contains('open')) {
-            nav.classList.remove('open');
-            burgerBtn.classList.remove('open');
-            body.style.overflow = '';
-        }
-    }
-
     function navigateTo(tabId) {
         setActiveButton(tabId);
         loadTabContent(tabId);
-        closeNavIfOpen();
     }
 
     allMenuButtons.forEach(button => {
-        button.addEventListener('click', e => navigateTo(e.target.dataset.tab));
+        button.addEventListener('click', () => navigateTo(button.dataset.tab));
     });
 
     logo.addEventListener('click', () => navigateTo('main'));
-    navLogo.addEventListener('click', () => navigateTo('main'));
-
-    burgerBtn.addEventListener('click', () => {
-        burgerBtn.classList.toggle('open');
-        nav.classList.toggle('open');
-        body.style.overflow = nav.classList.contains('open') ? 'hidden' : '';
-    });
 
     const savedTab = sessionStorage.getItem('activeF1Tab');
     const validTabs = menuItems.map(item => item.id);

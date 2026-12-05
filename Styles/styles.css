@@ -114,7 +114,7 @@ body::before {
     display: flex;
     flex-direction: column;
     width: 100%;
-    gap: 5px;
+    gap: 7px;
 }
 
 .menu-nav-logo {
@@ -127,43 +127,77 @@ body::before {
 
 .menu-item {
     font-family: 'F1Title', sans-serif;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     color: var(--text-gray);
     text-decoration: none;
-    padding: 5px 15px;
-    padding-top: 8px;
-    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
     cursor: pointer;
     transition: all 0.3s ease;
     letter-spacing: 1px;
-    background: transparent;
-    border: none;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
     text-align: left;
     width: 100%;
+    min-height: 44px;
+}
+
+.menu-icon {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    color: var(--red-accent);
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.menu-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.menu-label {
+    flex: 1;
+    min-width: 0;
 }
 
 .menu-item:hover {
-    background-color: rgba(225, 6, 0, 0.4);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+    border-color: rgba(225, 6, 0, 0.55);
     color: #ffffff;
-    transform: translateX(8px);
+    transform: translateX(4px);
+    box-shadow: 0 8px 22px rgba(225, 6, 0, 0.12);
+}
+
+.menu-item:hover .menu-icon {
+    transform: scale(1.08);
 }
 
 .menu-item:active {
-    background-color: rgba(225, 6, 0, 0.3);
-    transform: scale(0.97);
+    transform: translateX(2px) scale(0.98);
     transition: transform 0.1s ease;
 }
 
 .menu-item.active {
-    background-color: var(--red-accent);
+    background: linear-gradient(135deg, #e10600, #b30500);
+    border-color: rgba(255, 90, 90, 0.65);
     color: #ffffff;
     font-weight: bold;
-    box-shadow: 0 4px 15px rgba(225, 6, 0, 0.4);
+    box-shadow: 0 10px 24px rgba(225, 6, 0, 0.32);
+}
+
+.menu-item.active .menu-icon {
+    color: #ffffff;
 }
 
 .menu-item.active:hover {
-    background-color: var(--red-hover);
-    transform: translateX(5px);
+    background: linear-gradient(135deg, #ff1a1a, #c90600);
+    transform: translateX(4px);
 }
 
 /* ОБЛАСТЬ ДАННЫХ                                 */
@@ -713,11 +747,25 @@ h1, h2 {
 
 .tyres-top {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 5px;
     text-align: center;
     padding-top: 8px;
     padding-bottom: 8px;
+}
+
+.tyres-top.is-unknown {
+    grid-template-columns: 1fr;
+}
+
+.tyre-item-unknown {
+    min-height: 74px;
+    max-height: 74px;
+}
+
+.tyre-item-unknown .tyre-name,
+.tyre-item-unknown .tyre-type {
+    text-transform: none;
 }
 
 .tyres-bottom {
@@ -4316,7 +4364,7 @@ h1, h2 {
 
 .stats-grid { 
     display: grid; 
-    grid-template-columns: 0.75fr 1.2fr; 
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.2fr); 
     gap: 10px;
     align-items: start;
 }
@@ -4327,6 +4375,7 @@ h1, h2 {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
 }
 
 /* Каждая обёртка таблицы занимает всю ширину своей колонки */
@@ -4719,6 +4768,136 @@ h1, h2 {
 
 .lap-record-table .time-cell { text-align: left; padding-left: 35px; }
 
+/* ===== Блок рекордов лучшего круга ===== */
+.lap-record-block .stats-table-title {
+    margin-bottom: 8px;
+}
+
+.lap-record-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.75fr);
+    gap: 10px;
+    align-items: stretch;
+}
+
+@media (max-width: 1300px) and (min-width: 769px) {
+    .lap-record-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .lap-record-card-note {
+        margin-top: 0;
+    }
+}
+
+.lap-record-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+}
+
+.lap-record-leader-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.lap-record-leader-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, #e10600, #ff4d4d);
+}
+
+.lap-record-leader-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lap-record-leader-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.lap-record-leader-row.stats-driver-clickable {
+    cursor: pointer;
+}
+
+.lap-record-leader-row.stats-driver-clickable:hover .lap-record-leader-name {
+    color: var(--red-accent);
+}
+
+.lap-record-leader-flag {
+    flex-shrink: 0;
+    width: 18px;
+    height: 12px;
+    border-radius: 2px;
+    object-fit: cover;
+}
+
+.lap-record-leader-name {
+    flex: 1;
+    min-width: 0;
+    font-family: 'F1Text', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lap-record-leader-name.is-empty {
+    color: #666;
+}
+
+.lap-record-leader-count {
+    flex-shrink: 0;
+    font-family: 'F1Numbers', 'F1Title', sans-serif;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--red-accent);
+}
+
+.lap-record-current-card {
+    min-width: 0;
+}
+
+.lap-record-empty {
+    text-align: center;
+    color: #666;
+    padding: 20px 8px;
+    font-size: 0.8rem;
+}
+
+@media (min-width: 769px) {
+    .lap-record-block .lap-record-table .driver-cell {
+        padding-left: 26px !important;
+    }
+
+    .lap-record-block .lap-record-table .driver-cell .stats-flag {
+        margin-left: -14px;
+        margin-right: 6px;
+    }
+
+    .lap-record-block .lap-record-table .time-cell {
+        padding-left: 10px;
+    }
+
+    .lap-record-block .lap-record-table .team-logo-wrapper {
+        justify-content: center;
+    }
+}
+
 .team-logo-wrapper {
     display: flex;
     align-items: center;
@@ -5035,6 +5214,13 @@ h1, h2 {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.race-winners-empty {
+    font-family: 'F1Title', sans-serif;
+    font-size: 0.8rem;
+    margin-left: 10px;
+    padding-top: 5px;
 }
 
 .race-winner-row {
@@ -7711,8 +7897,8 @@ h1, h2 {
 }
 
 .mg-sched-dot.is-race { background: #e10600; }
-.mg-sched-dot.is-quali { background: #ffd700; }
-.mg-sched-dot.is-sprint { background: #a855f7; }
+.mg-sched-dot.is-quali { background: #29ba00; }
+.mg-sched-dot.is-sprint { background: #e5e20b; }
 
 .mg-sched-name {
     color: var(--mg-gray);
@@ -7853,7 +8039,7 @@ h1, h2 {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 10px 14px;
+    padding: 10px 12px;
 }
 
 .mg-data-sec {
@@ -7863,8 +8049,8 @@ h1, h2 {
 }
 
 .mg-data-sec + .mg-data-sec {
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px solid var(--mg-line-soft);
 }
 
@@ -7872,7 +8058,7 @@ h1, h2 {
 
 .mg-rec-row {
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr);
+    grid-template-columns: 90px minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     padding: 5px 0;
@@ -7918,6 +8104,7 @@ h1, h2 {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    word-spacing: -3px;
 }
 
 .mg-data-head {
@@ -8039,35 +8226,49 @@ h1, h2 {
 }
 
 .mg-tyres.has-rain {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
 }
 
-.mg-tyres.has-rain .mg-tyre {
-    padding: 5px 2px 4px;
-    gap: 5px;
+.mg-tyres.is-unknown {
+    grid-template-columns: 1fr;
 }
 
-.mg-tyres.has-rain .mg-tyre img {
-    width: 22px;
-    height: 22px;
+.mg-tyre.is-unknown {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
 }
 
-.mg-tyres.has-rain .mg-tyre span {
-    font-size: 0.75rem;
+.mg-tyre.is-unknown .mg-tyre-label b {
+    color: #b9b9b9;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    margin-bottom: -3px;
 }
 
-.mg-tyres.has-rain .mg-tyre b {
-    font-size: 0.75rem;
+/* Первый ряд: 3 элемента по 2 колонки */
+.mg-tyres.has-rain > *:nth-child(-n+3) {
+    grid-column: span 2;
+}
+
+/* Второй ряд: 2 элемента по 2 колонки, центрированные в 6-колоночной сетке */
+.mg-tyres.has-rain > *:nth-child(4) {
+    grid-column: 2 / span 2;
+}
+.mg-tyres.has-rain > *:nth-child(5) {
+    grid-column: 4 / span 2;
 }
 
 .mg-tyre {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
     min-width: 0;
-    padding: 3px 0px 3px;
+    padding: 5px 0px 6px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012));
@@ -8081,21 +8282,27 @@ h1, h2 {
     border-color: rgba(255, 255, 255, 0.26);
 }
 
-.mg-tyre img {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 auto;
-    object-fit: contain;
-}
-
 /* Метка шины в один ряд */
 .mg-tyre-label {
     display: inline-flex;
-    align-items: baseline;
-    gap: 2px;
+    align-items: center;
+    gap: 5px;
     white-space: nowrap;
     font-family: 'F1Title', sans-serif;
-    line-height: 1;
+    line-height: 2;
+    font-size: 12px;
+}
+
+.mg-tyre-label span {
+    margin-bottom: -3px;
+}
+
+.mg-tyre .mg-tyre-label .mg-tyre-badge {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    object-fit: contain;
 }
 
 .mg-tyre-label b {
@@ -8370,7 +8577,7 @@ h1, h2 {
     align-items: flex-end;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 6px;
+    margin-top: 8px;
     min-width: 0;
 }
 
@@ -8448,6 +8655,7 @@ h1, h2 {
     font-size: 0.9rem;
     color: var(--mg-gray);
     white-space: nowrap;
+    word-spacing: -2px;
 }
 
 .mg-bday-list {
@@ -8665,12 +8873,6 @@ h1, h2 {
     font-size: 1.3rem;
     font-weight: normal;
     color: #fff;
-}
-
-.mg-tyre-card-head span {
-    font-family: 'F1Numbers', sans-serif;
-    font-size: 1rem;
-    color: #9a9a9a;
 }
 
 .mg-tyre-card-section {

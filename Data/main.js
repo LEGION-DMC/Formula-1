@@ -762,18 +762,12 @@ const createTyreBlock = () => {
 
     const [nextGP] = getNextGPs(1);
 
-    let hardCompound = 'C2';
-    let mediumCompound = 'C3';
-    let softCompound = 'C4';
+    const tireParts = String(nextGP?.tires || '').split(',').map(t => t.trim()).filter(Boolean);
+    const hasCompounds = tireParts.length >= 3;
 
-    if (nextGP?.tires) {
-        const tireParts = nextGP.tires.split(',').map(t => t.trim());
-        if (tireParts.length >= 3) {
-            hardCompound = tireParts[0];
-            mediumCompound = tireParts[1];
-            softCompound = tireParts[2];
-        }
-    }
+    let hardCompound = tireParts[0] || null;
+    let mediumCompound = tireParts[1] || null;
+    let softCompound = tireParts[2] || null;
 
     const tyreSpecsByType = {
         'Hard': {
@@ -918,18 +912,25 @@ const createTyreBlock = () => {
         requestAnimationFrame(() => overlay.classList.add('active'));
     };
 
-    const allCompounds = ['C1', 'C2', 'C3', 'C4', 'C5'];
+    const allCompounds = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
 
-    const topHTML = allCompounds.map(c => {
-        const info = getTyreInfo(c);
-        return `
+    const topHTML = hasCompounds
+        ? allCompounds.map(c => {
+            const info = getTyreInfo(c);
+            return `
             <div class="tyre-item ${info.active ? 'clickable' : 'dimmed'}" data-compound="${c}">
                 <span class="tyre-name">${c}</span>
                 <img src="${info.img}" class="tyre-img">
                 <span class="tyre-type">${info.type}</span>
             </div>
         `;
-    }).join('');
+        }).join('')
+        : `
+            <div class="tyre-item tyre-item-unknown clickable" data-compound="unknown">
+                <img src="Images/Wheels/unknown.png" class="tyre-img">
+                <span class="tyre-type">Составы не объявлены</span>
+            </div>
+        `;
 
     const rainActive = weatherData.rain > 40;
 
@@ -946,9 +947,9 @@ const createTyreBlock = () => {
 
     block.innerHTML = `
         <div class="main-block-title">Состав шин предстоящего <span class="gp-full-text">Гран-При</span><span class="gp-short-text">ГП</span></div>
-        <div class="tyres-top">${topHTML}</div>
-        <hr class="main-divider">
-        <div class="tyres-bottom">${bottomHTML}</div>
+        <div class="tyres-top${hasCompounds ? '' : ' is-unknown'}">${topHTML}</div>
+        ${hasCompounds ? `<hr class="main-divider">
+        <div class="tyres-bottom">${bottomHTML}</div>` : ''}
     `;
 
     block.querySelectorAll('.tyre-item').forEach(item => {
@@ -1314,22 +1315,34 @@ const mgSchedule = gp => {
 
 const mgMedia = gp => {
     const items = [
-        { label: 'Спец-гонка', video: gp.recordingSpecRace, date: null },
-        { label: 'Спринт', video: gp.recordingSprint, date: gp.sprint, hidden: !gp.hasSprint },
-        { label: 'Квалификация', video: gp.recordingQuali, date: gp.quali },
-        { label: 'Гонка', video: gp.recordingRace, date: gp.date }
-    ].filter(item => item.video && !item.hidden);
+        { label: 'Спец-гонка',   video: gp.recordingSpecRace, date: null,           requireVideo: true },
+        { label: 'Спринт',       video: gp.recordingSprint,   date: gp.sprint,      hidden: !gp.hasSprint },
+        { label: 'Квалификация', video: gp.recordingQuali,    date: gp.quali },
+        { label: 'Гонка',        video: gp.recordingRace,     date: gp.date }
+    ].filter(item => {
+        if (item.hidden) return false;
+        // Спец-гонка: нет ссылки → пункт не показываем
+        if (item.requireVideo && !item.video) return false;
+        return true;
+    });
 
     if (!items.length) {
         return '';
     }
 
     return `<div class="mg-media">${items.map(item => {
-        const open = !item.date || isEventNearOrPassed(item.date);
+        const hasVideo = !!item.video;
+        const isLive   = !item.date || isEventNearOrPassed(item.date);
+        const open     = hasVideo && isLive;
+
+        const label = open
+            ? `${item.label} — Смотреть`
+            : `${item.label} — Скоро`;
+
         return `
             <button type="button" class="mg-link ${open ? '' : 'is-locked'}"
                 ${open ? `data-video="${item.video}" data-title="${item.label} · ${gp.name}"` : 'disabled'}>
-                ${item.label}${open ? '' : ' · скоро'}
+                ${label}
             </button>`;
     }).join('')}</div>`;
 };
@@ -1375,14 +1388,15 @@ const mgRainActive = () => {
 
 const mgTyreInfo = data => {
     const raw = String(data.nextGP?.tires || '').trim();
-    const compounds = /^[1-5]{2,}$/.test(raw)
+    const compounds = /^[1-6]{2,}$/.test(raw)
         ? raw.split('').map(code => `C${code}`)
         : raw.split(',').map(item => item.trim()).filter(Boolean);
 
     return {
-        hard: compounds[0] || 'C2',
-        medium: compounds[1] || 'C3',
-        soft: compounds[2] || 'C4',
+        hard: compounds[0] || null,
+        medium: compounds[1] || null,
+        soft: compounds[2] || null,
+        hasCompounds: compounds.length >= 3,
         rainActive: mgRainActive()
     };
 };
@@ -1390,40 +1404,53 @@ const mgTyreInfo = data => {
 const mgTyresCell = data => {
     const info = mgTyreInfo(data);
     const set = [
-        { code: info.hard,   type: 'Hard',         letter: 'H',     color: '#ffffff' },
-        { code: info.medium, type: 'Medium',       letter: 'M',     color: '#f5c842' },
-        { code: info.soft,   type: 'Soft',         letter: 'S',     color: '#e10600' },
+        { code: info.hard,   type: 'Hard',         icon: 'Images/Wheels/H.png',   color: '#ffffff' },
+        { code: info.medium, type: 'Medium',       icon: 'Images/Wheels/M.png', color: '#f5c842' },
+        { code: info.soft,   type: 'Soft',         icon: 'Images/Wheels/S.png',   color: '#e10600' },
     ];
 
     if (info.rainActive) {
         set.push(
-            { code: '', type: 'Intermediate', letter: 'Inter', color: '#3cb043' },
-            { code: '', type: 'Wet',          letter: 'Wet',   color: '#4169e1' }
+            { code: '', type: 'Intermediate', icon: 'Images/Wheels/I.png',   color: '#3cb043' },
+            { code: '', type: 'Wet',          icon: 'Images/Wheels/W.png',   color: '#4169e1' }
         );
     }
+
+    const unknownHTML = `
+            <div class="mg-tyres is-unknown">
+                <button type="button" class="mg-tyre is-unknown" data-mg-tyres
+                    title="Составы не объявлены">
+                    <span class="mg-tyre-label">
+                        <img src="Images/Wheels/unknown.png" class="mg-tyre-badge" alt="">
+                        <b>Составы не объявлены</b>
+                    </span>
+                </button>
+            </div>`;
 
     return `
         <section class="mg-data-sec">
             <div class="mg-data-head">
                 <span class="mg-data-title">Шины на этап</span>
             </div>
+            ${info.hasCompounds ? `
             <div class="mg-tyres${info.rainActive ? ' has-rain' : ''}">
                 ${set.map(item => {
                     const isSlick = Boolean(item.code);
-                    const letter  = item.letter;                 // ← всегда из letter
                     const code    = isSlick ? item.code : '';
+                    const badge   = item.icon
+                        ? `<img src="${item.icon}" class="mg-tyre-badge" alt="">`
+                        : `<b>${item.label}</b>`;
 
                     return `
                     <button type="button" class="mg-tyre" data-mg-tyres
                         title="${item.type}${item.code ? ` · ${item.code}` : ''}"
                         style="--tyre-color: ${item.color}">
-                        <img src="Images/Wheels/${item.type}.png" alt="${item.type}">
                         <span class="mg-tyre-label">
-                            <b>${letter}</b>${code ? `<span class="mg-tyre-code">- ${code}</span>` : ''}
+                            ${badge}${code ? `<span class="mg-tyre-code">- ${code}</span>` : ''}
                         </span>
                     </button>`;
                 }).join('')}
-            </div>
+            </div>` : unknownHTML}
         </section>`;
 };
 
@@ -1473,7 +1500,7 @@ const mgRecordsCell = data => {
                 <span class="mg-data-title">Рекорды круга</span>
             </div>
             ${row('в гонке', race)}
-            ${row('в квале', quali)}
+            ${row('в квалификации', quali)}
         </section>`;
 };
 
@@ -1713,28 +1740,32 @@ const mgStatCards = data => {
     const constructor = data.constructor;
     const pitstop = data.pitstop;
 
+    // Проверка: если лидер есть, но очков 0 или меньше — считаем, что данных нет
+    const hasLeaderData = leader && Number(leader.points) > 0;
+    const hasConstructorData = constructor && Number(constructor.points) > 0;
+
     return `
         ${mgStatCard({
             title: 'Лидер чемпионата',
-            name: leader ? `${leader.name} ${mgFlag(leader.country, 'mg-flag-sm')}` : 'Нет данных',
-            logo: leader ? mgLogo(leader.team) : '',
-            value: leader ? mgNum(leader.points) : '—',
-            sub: leader ? `${data.leaderGap ? ` Отрыв +${mgNum(data.leaderGap)}` : ''}` : ''
+            name: hasLeaderData ? `${leader.name} ${mgFlag(leader.country, 'mg-flag-sm')}` : 'Нет данных',
+            logo: hasLeaderData ? mgLogo(leader.team) : '',
+            value: hasLeaderData ? mgNum(leader.points) : '—',
+            sub: hasLeaderData ? `${data.leaderGap ? ` Отрыв +${mgNum(data.leaderGap)}` : ''}` : ''
         })}
         ${mgStatCard({
             title: 'Кубок конструкторов',
-            name: constructor ? constructor.team : 'Нет данных',
-            logo: constructor ? mgLogo(constructor.team) : '',
-            value: constructor ? mgNum(constructor.points) : '—',
-            sub: constructor ? `${data.constructorGap ? ` Отрыв +${mgNum(data.constructorGap)}` : ''}` : ''
+            name: hasConstructorData ? constructor.team : 'Нет данных',
+            logo: hasConstructorData ? mgLogo(constructor.team) : '',
+            value: hasConstructorData ? mgNum(constructor.points) : '—',
+            sub: hasConstructorData ? `${data.constructorGap ? ` Отрыв +${mgNum(data.constructorGap)}` : ''}` : ''
         })}
         ${mgStatCard({
             title: 'Лучший пит-стоп',
             name: pitstop ? pitstop.team : 'Нет данных',
             logo: pitstop ? mgLogo(pitstop.team) : '',
             value: pitstop ? pitstop.time : '—',
-            suffix: 'с',
-            sub: pitstop ? `${pitstop.driver}` : 'Нет данных',
+            suffix: pitstop ? 'с' : '', // <-- Суффикс только если есть данные
+            sub: pitstop ? `${pitstop.driver}` : ' ',
         })}`;
 };
 
@@ -2012,19 +2043,19 @@ const mgOpenTyres = () => {
         Wet: { front: ['280/715', '11.3 кг'], rear: ['375/720', '13.4 кг'], common: [['Прогрев', '—'], ['Водоотведение', '76 л/с']] }
     };
 
-    const codeFor = type => type === 'Hard' ? info.hard : type === 'Medium' ? info.medium : type === 'Soft' ? info.soft : '—';
-    const activeCodes = [info.hard, info.medium, info.soft];
+    const codeFor = type => type === 'Hard' ? info.hard : type === 'Medium' ? info.medium : type === 'Soft' ? info.soft : null;
+    const activeCodes = [info.hard, info.medium, info.soft].filter(Boolean);
 
     const cards = Object.keys(specs).map(type => {
         const spec = specs[type];
         const code = codeFor(type);
-        const active = activeCodes.includes(code);
+        const active = Boolean(code) && activeCodes.includes(code);
 
         return `
             <article class="mg-tyre-card ${active ? 'is-active' : ''}">
                 <div class="mg-tyre-card-head">
                     <img src="Images/Wheels/${type}.png" alt="${type}" onerror="this.style.display='none'">
-                    <div><strong>${type}</strong><span>${code}</span></div>
+                    <div><strong>${type}</strong></div>
                 </div>
                 <div class="mg-tyre-card-section">
                     <span>Передние</span>
