@@ -18,7 +18,7 @@ const startingGridData = [
     { position: 13, driverId: '000', team: '' },
     { position: 14, driverId: '000', team: '' },
     { position: 15, driverId: '000', team: '' },
-    { position: 16, driverId: '000', team: '' },
+    { position: 16, driverId: 'bor', team: '' },
 	
     { position: 17, driverId: 'alb', team: '' },
     { position: 18, driverId: 'cam', team: '' },
