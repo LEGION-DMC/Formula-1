@@ -85,7 +85,7 @@ const qualiData = [
 		score2: 10, 
 		driver2: "Габриэль Бортолето" },
     { driver1: "Карлос Сайнс", 
-		score1: 17, 
+		score1: 18, 
 		score2: 5, 
 		driver2: "Алекс Албон" },
     { driver1: "Оливер Берман", 
@@ -97,12 +97,12 @@ const qualiData = [
 		score2: 5, 
 		driver2: "Франко Колапинто" },
     { driver1: "Фернандо Алонсо", 
-		score1: 20, 
+		score1: 21, 
 		score2: 2, 
 		driver2: "Лэнс Стролл" },
     { driver1: "Серхио Перес", 
 		score1: 12, 
-		score2: 10, 
+		score2: 11, 
 		driver2: "Валттери Боттас" },
 ];
 
@@ -120,7 +120,7 @@ const replacementQualiData = [
 	score2: 0, 
 	driver2: "Рё Хиракава" },
     { driver1: "Оливер Берман", 
-	score1: 2, 
+	score1: 3, 
 	score2: 1, 
 	driver2: "Рафаэль Камара" },
 ];
