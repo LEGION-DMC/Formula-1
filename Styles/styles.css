@@ -7864,6 +7864,40 @@ h1, h2 {
     color: #ffd700;
 }
 
+.mg-countdown.is-live {
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 70, 70, 0.55);
+    border-radius: 4px;
+    background: rgba(255, 40, 40, 0.08);
+    font-family: 'F1Title', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ff5a5a;
+}
+
+.mg-countdown.is-live::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #ff2d2d;
+    box-shadow: 0 0 8px rgba(255, 45, 45, 0.9);
+    animation: mgLivePulse 1.2s ease-in-out infinite;
+}
+
+.mg-countdown.is-live span {
+    white-space: nowrap;
+}
+
+@keyframes mgLivePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.72); }
+}
+
 /* ---------- Сессии и видео ---------- */
 
 .mg-timing-side {
@@ -7913,6 +7947,15 @@ h1, h2 {
 
 .mg-sched-row.is-past {
     opacity: 0.45;
+}
+
+.mg-sched-row.is-live .mg-sched-name,
+.mg-sched-row.is-live .mg-sched-date {
+    color: #ff5a5a;
+}
+
+.mg-sched-row.is-live .mg-sched-dot.is-race {
+    box-shadow: 0 0 7px rgba(255, 45, 45, 0.85);
 }
 
 .mg-sched-row.is-next .mg-sched-name,
