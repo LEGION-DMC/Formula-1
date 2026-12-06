@@ -1336,7 +1336,7 @@ const mgMedia = gp => {
         const open     = hasVideo && isLive;
 
         const label = open
-            ? `${item.label} — Смотреть`
+            ? `Запись — ${item.label}`
             : `${item.label} — Скоро`;
 
         return `
