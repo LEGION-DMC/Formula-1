@@ -1171,6 +1171,7 @@ let mgGridRevealed = false;
 let mgMainTimer = null;
 let mgWeatherRequested = false;
 let mgMQBound = false;
+let mgRaceSwitchKey = null;
 
 /* ---------- Мелочи ---------- */
 
@@ -1197,6 +1198,20 @@ const mgKeep = name => {
 const mgTitle = text => `<div class="mg-block-title">${text}</div>`;
 
 const mgToDate = value => new Date(String(value).replace(' ', 'T'));
+
+const MG_RACE_LIVE_MS = 2 * 60 * 60 * 1000;
+const MG_RACE_FINISH_MS = 3 * 60 * 60 * 1000;
+
+const mgRaceState = (gp, now = Date.now()) => {
+    const start = mgToDate(gp.date).getTime();
+    if (!Number.isFinite(start)) return 'upcoming';
+
+    const elapsed = now - start;
+    if (elapsed < 0) return 'upcoming';
+    if (elapsed < MG_RACE_LIVE_MS) return 'live';
+    if (elapsed < MG_RACE_FINISH_MS) return 'finished';
+    return 'past';
+};
 
 /* ---------- Данные ---------- */
 
@@ -1263,12 +1278,18 @@ const mgData = () => {
 /* ---------- Отсчёт, сессии, видео ---------- */
 
 const mgCountdown = gp => {
+    const state = mgRaceState(gp);
+
+    if (state === 'live') {
+        return `<div class="mg-countdown is-live" data-countdown="${gp.date}" data-phase="live"><span>Гонка идёт</span></div>`;
+    }
+
+    if (state === 'finished' || state === 'past') {
+        return `<div class="mg-countdown is-done" data-countdown="${gp.date}" data-phase="done"><span>Гонка завершена</span></div>`;
+    }
+
     const target = mgToDate(gp.date).getTime();
     const diff = target - Date.now();
-
-    if (diff <= 0) {
-        return `<div class="mg-countdown is-done" data-countdown="${gp.date}"><span>Гонка завершена</span></div>`;
-    }
 
     const d = Math.floor(diff / 86400000);
     const h = Math.floor((diff % 86400000) / 3600000);
@@ -1299,13 +1320,14 @@ const mgSchedule = gp => {
 
     return `<div class="mg-sched">${events.map(event => {
         const stamp = mgToDate(event.date).getTime();
-        const isPast = stamp < now;
-        const isNext = !isPast && !nextMarked;
+        const isLive = event.type === 'race' && now >= stamp && now < stamp + MG_RACE_LIVE_MS;
+        const isPast = stamp < now && !isLive;
+        const isNext = !isPast && !isLive && !nextMarked;
         if (isNext) nextMarked = true;
         const time = getGPDateParts(event.date).time;
 
         return `
-            <div class="mg-sched-row ${isPast ? 'is-past' : ''} ${isNext ? 'is-next' : ''}">
+            <div class="mg-sched-row ${isPast ? 'is-past' : ''} ${isNext ? 'is-next' : ''} ${isLive ? 'is-live' : ''}">
                 <span class="mg-sched-dot is-${event.type}"></span>
                 <span class="mg-sched-name">${event.label}</span>
                 <span class="mg-sched-date">${formatDateMini(event.date)} · ${time}</span>
@@ -1336,7 +1358,7 @@ const mgMedia = gp => {
         const open     = hasVideo && isLive;
 
         const label = open
-            ? `Запись — ${item.label}`
+            ? `Трансляция — ${item.label}`
             : `${item.label} — Скоро`;
 
         return `
@@ -1995,17 +2017,27 @@ const mgTick = () => {
 
         const diff = target - Date.now();
         if (diff <= 0) {
-            if (!element.dataset.done) {
-                element.dataset.done = '1';
-                element.classList.add('is-done');
-                element.innerHTML = '<span>Гонка завершена</span>';
+            const elapsed = -diff;
+            const isLive = elapsed < MG_RACE_LIVE_MS;
+            const phase = isLive ? 'live' : 'done';
+
+            if (element.dataset.phase !== phase) {
+                element.dataset.phase = phase;
+                element.classList.toggle('is-live', isLive);
+                element.classList.toggle('is-done', !isLive);
+                element.innerHTML = `<span>${isLive ? 'Гонка идёт' : 'Гонка завершена'}</span>`;
+            }
+
+            if (!isLive && elapsed >= MG_RACE_FINISH_MS && mgRaceSwitchKey !== element.dataset.countdown) {
+                mgRaceSwitchKey = element.dataset.countdown;
+                mgRender();
             }
             return;
         }
 
-        if (element.dataset.done) {
-            delete element.dataset.done;
-            element.classList.remove('is-done');
+        if (element.dataset.phase) {
+            delete element.dataset.phase;
+            element.classList.remove('is-live', 'is-done');
         }
 
         const d = Math.floor(diff / 86400000);
@@ -2114,6 +2146,7 @@ const initMainPage = async container => {
     container.style.padding = '0';
 
     mgGridRevealed = false;
+    mgRaceSwitchKey = null;
 
     const root = document.createElement('div');
     root.className = 'mg-page mg-content mg-root';
