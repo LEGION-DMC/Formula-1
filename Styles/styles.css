@@ -9202,7 +9202,7 @@ h1, h2 {
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    color: color-mix(in srgb, var(--tc) 68%, #ffffff);
+    color: HSL(356.8, 66.5%, 50.8%); 
 }
 
 /* ---------- Сезон завершён ---------- */
