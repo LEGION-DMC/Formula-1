@@ -552,7 +552,14 @@ const getBestPitstop = () => {
 
         bestTimeNum = t;
         const team = teamOverride || (typeof getPitstopTeam === 'function' ? getPitstopTeam(driver) : driver.team);
-        best = { team, time: timeStr, driver: driver.name };
+        best = {
+            team,
+            time: timeStr,
+            driver: driver.name,
+            driverId: driver.id,
+            driverCountry: driver.country,
+            driverNumber: driver.number
+        };
     });
 
     return best;
@@ -1197,6 +1204,12 @@ const mgKeep = name => {
 
 const mgTitle = text => `<div class="mg-block-title">${text}</div>`;
 
+const MG_AWARD_CUP = `<svg class="mg-award-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4"/><path d="M16 6h3v1a4 4 0 0 1-4 4"/><path d="M12 13v4"/><path d="M9 21h6"/><path d="M10 17h4"/></svg>`;
+
+const MG_AWARD_DNF = `<svg class="mg-award-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.7 20h18.6L12 3.5Z"/><path d="M12 9.5v4.5"/><path d="M12 17.3h.01"/></svg>`;
+
+const MG_AWARD_PENALTY = `<svg class="mg-award-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.2 4L17 12H5"/></svg>`;
+
 const mgToDate = value => new Date(String(value).replace(' ', 'T'));
 
 const MG_RACE_LIVE_MS = 2 * 60 * 60 * 1000;
@@ -1211,6 +1224,50 @@ const mgRaceState = (gp, now = Date.now()) => {
     if (elapsed < MG_RACE_LIVE_MS) return 'live';
     if (elapsed < MG_RACE_FINISH_MS) return 'finished';
     return 'past';
+};
+
+/* ---------- Рекорды трасс текущего сезона ---------- */
+
+const mgParseTrackRecord = (value, type) => {
+    const text = String(value || '').trim();
+    const comma = text.indexOf(',');
+    if (comma < 0) return null;
+
+    const time = text.slice(0, comma).trim();
+    const rest = text.slice(comma + 1).trim();
+    const parts = rest.split(/\s+[–—-]\s+/).map(part => part.trim()).filter(Boolean);
+    if (parts.length < 3) return null;
+
+    const year = Number(parts[parts.length - 1]);
+    const team = parts[parts.length - 2];
+    const driver = parts.slice(0, -2).join(' - ');
+
+    if (!time || !driver || !team || !Number.isFinite(year)) return null;
+    return { time, driver, team, year, type };
+};
+
+const mgSeasonTrackRecords = year => {
+    if (typeof tracksData === 'undefined' || !Array.isArray(tracksData)) return [];
+
+    return tracksData.flatMap(track => {
+        const records = [];
+        const lap = mgParseTrackRecord(track.lapRecord, 'Круг');
+        if (lap && lap.year === year) records.push({ track, ...lap });
+
+        return records;
+    });
+};
+
+const mgSeasonYear = () => {
+    if (typeof calendarData !== 'undefined' && Array.isArray(calendarData)) {
+        const gp = calendarData.find(item => item && item.date);
+        if (gp) {
+            const year = mgToDate(gp.date).getFullYear();
+            if (Number.isFinite(year)) return year;
+        }
+    }
+
+    return new Date().getFullYear();
 };
 
 /* ---------- Данные ---------- */
@@ -1237,6 +1294,24 @@ const mgData = () => {
     const constructorEngine = constructor ? (getTeamData(constructor.team)?.engine || '—') : '—';
 
     const pitstop = typeof getBestPitstop === 'function' ? getBestPitstop() : null;
+
+    const dhlStandings = (typeof buildDHLStandings === 'function' && typeof pitstopData !== 'undefined')
+        ? buildDHLStandings(pitstopData)
+        : [];
+    const dhlLeader = dhlStandings[0] || null;
+
+    const dnfLeaders = typeof calculateSeasonDNFLeaders === 'function'
+        ? calculateSeasonDNFLeaders()
+        : { driver: null, team: null };
+
+    const activeFines = typeof getActiveFines === 'function' ? getActiveFines() : {};
+    const finesLeader = Object.entries(activeFines)
+        .map(([name, count]) => ({ driver: findDriverByName(name), count }))
+        .filter(item => item.driver && item.count > 0)
+        .sort((a, b) => b.count - a.count)[0] || null;
+
+    const seasonYear = mgSeasonYear();
+    const trackRecords = mgSeasonTrackRecords(seasonYear);
 
     const birthdayRaw = typeof getNextDriverBirthdays === 'function' ? getNextDriverBirthdays() : [];
     let birthday = { dateStr: '', daysText: '', daysUntil: 0, list: [] };
@@ -1271,6 +1346,10 @@ const mgData = () => {
         round,
         leader, leaderGap,
         constructor, constructorGap, constructorEngine,
+        dhlLeader,
+        dnfLeaders,
+        finesLeader,
+        seasonYear, trackRecords,
         pitstop, birthday
     };
 };
@@ -1791,6 +1870,142 @@ const mgStatCards = data => {
         })}`;
 };
 
+const mgNameParts = name => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return { first: '', last: '' };
+    if (parts.length === 1) return { first: '', last: parts[0] };
+    return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+};
+
+const mgAwardCard = ({
+    kind = 'team',
+    tab = '',
+    kicker = '',
+    team = '',
+    country = '',
+    portraitId = '',
+    firstName = '',
+    lastName = '',
+    value = '',
+    suffix = '',
+    sub = '',
+    icon = MG_AWARD_CUP,
+    bad = false,
+    champion = false
+}) => {
+    const color = team ? getTeamColor(team) : '#888888';
+    const pattern = kind === 'driver'
+        ? (typeof DRIVER_PATTERN_SVG !== 'undefined' ? DRIVER_PATTERN_SVG : '')
+        : (typeof TEAM_PATTERN_SVG !== 'undefined' ? TEAM_PATTERN_SVG : '');
+    const teamData = team && typeof getTeamData === 'function' ? getTeamData(team) : null;
+    const flagCountry = country || (teamData?.country || '');
+    const logo = team ? getTeamLogo(team) : '';
+
+    return `
+        <article class="mg-award is-${kind}${champion ? ' is-champion' : ''}${bad ? ' is-bad' : ''}" style="--tc:${color}"${tab ? ` data-mg-tab="${tab}"` : ''} role="button" tabindex="0">
+            <div class="mg-award-pattern" aria-hidden="true">${pattern}</div>
+            <div class="mg-award-overlay" aria-hidden="true"></div>
+            ${kind === 'driver'
+                ? `<div class="mg-award-portrait" aria-hidden="true"><img src="Images/Drivers/${portraitId || 'default'}.avif" alt="" onerror="this.src='Images/Drivers/default.avif'"></div>`
+                : `<div class="mg-award-emblem" aria-hidden="true"><img src="${logo}" alt="" onerror="this.style.display='none'"></div>`}
+            <div class="mg-award-body">
+                <div class="mg-award-kicker">${icon}<span>${kicker}</span></div>
+                <div class="mg-award-name is-${kind}">
+                    ${firstName ? `<span class="mg-award-first">${firstName}</span>` : ''}
+                    <span class="mg-award-last">${lastName || team || 'Нет данных'}</span>
+                </div>
+                ${sub ? `<div class="mg-award-driver"><span class="mg-award-driver-bar"></span><span>${sub}</span></div>` : ''}
+                <div class="mg-award-value">${value || '—'}${suffix ? `<small>${suffix}</small>` : ''}</div>
+            </div>
+            ${flagCountry ? `<div class="mg-award-flag" aria-hidden="true"><img src="Images/Flags/${flagCountry}.svg" alt="" title="${getCountryName(flagCountry)}" onerror="this.parentNode.style.display='none'"></div>` : ''}
+        </article>`;
+};
+
+const mgSeasonAwards = data => {
+    const champion = data.leader;
+    const constructor = data.constructor;
+    const dhl = data.dhlLeader;
+    const pitstop = data.pitstop;
+    const dnfTeam = data.dnfLeaders?.team;
+    const dnfDriver = data.dnfLeaders?.driver;
+    const fines = data.finesLeader;
+
+    const championName = mgNameParts(champion?.name);
+    const finesName = mgNameParts(fines?.driver?.name);
+
+    return `
+        <div class="mg-season-awards">
+            ${mgAwardCard({
+                kind: 'driver',
+                tab: 'drivers',
+                kicker: 'Чемпион мира',
+                firstName: championName.first,
+                lastName: championName.last,
+                team: champion?.team || '',
+                country: champion?.country || '',
+                portraitId: champion?.id || 'default',
+                value: champion ? mgNum(champion.points) : '—',
+                suffix: champion ? 'очк.' : '',
+                sub: champion?.team || '',
+                champion: true
+            })}
+            ${mgAwardCard({
+                kind: 'team',
+                tab: 'teams',
+                kicker: 'Победитель Кубка конструкторов',
+                lastName: constructor?.team || '',
+                team: constructor?.team || '',
+                value: constructor ? mgNum(constructor.points) : '—',
+                suffix: constructor ? 'очк.' : ''
+            })}
+            ${mgAwardCard({
+                kind: 'team',
+                tab: 'stats',
+                kicker: 'Победитель DHL pit-stop',
+                lastName: dhl?.team || '',
+                team: dhl?.team || '',
+                value: dhl ? mgNum(dhl.points) : '—',
+                suffix: dhl ? 'очк.' : ''
+            })}
+            ${mgAwardCard({
+                kind: 'team',
+                tab: 'stats',
+                kicker: 'Лучший пит-стоп сезона',
+                lastName: pitstop?.team || '',
+                team: pitstop?.team || '',
+                value: pitstop?.time || '—',
+                suffix: pitstop ? 'с' : '',
+                sub: pitstop?.driver || ''
+            })}
+            ${mgAwardCard({
+                kind: 'team',
+                tab: 'stats',
+                kicker: 'Больше всего сходов (DNF)',
+                icon: MG_AWARD_DNF,
+                bad: true,
+                lastName: dnfTeam?.team || '',
+                team: dnfTeam?.team || '',
+                value: dnfTeam ? String(dnfTeam.count) : '—',
+                suffix: dnfTeam ? 'DNF' : '',
+                sub: dnfDriver ? `${dnfDriver.driver.name} · ${dnfDriver.count}` : ''
+            })}
+            ${mgAwardCard({
+                kind: 'driver',
+                tab: 'drivers',
+                kicker: 'Лидер штрафов суперлицензии',
+                icon: MG_AWARD_PENALTY,
+                bad: true,
+                firstName: finesName.first,
+                lastName: finesName.last,
+                team: fines?.driver?.team || '',
+                country: fines?.driver?.country || '',
+                portraitId: fines?.driver?.id || 'default',
+                value: fines ? String(fines.count) : '—',
+                suffix: fines ? 'штр.' : ''
+            })}
+        </div>`;
+};
+
 const mgBirthdayCard = data => {
     const b = data.birthday;
 
@@ -1813,21 +2028,48 @@ const mgBirthdayCard = data => {
         </article>`;
 };
 
-const mgSeasonEnd = () => `
+const mgTrackRecordsCard = data => {
+    const records = data.trackRecords || [];
+
+    return `
+        <article class="mg-card mg-records">
+            ${mgTitle('Рекорды трасс')}
+            <div class="mg-records-sub">Установлены в ${data.seasonYear} году</div>
+            ${!records.length ? '<div class="mg-empty">Нет данных</div>' : `
+                <div class="mg-records-list">
+                    ${records.map(record => `
+                        <button type="button" class="mg-record" data-track-id="${record.track.id}" style="--tc:${getTeamColor(record.team)}">
+                            ${mgFlag(record.track.country, 'mg-flag-sm')}
+                            <span class="mg-record-info">
+                                <span class="mg-record-top">
+                                    <span class="mg-record-name">${record.track.trackNamem || record.track.trackName}</span>
+                                    <span class="mg-record-time">${record.time}</span>
+                                </span>
+                                <span class="mg-record-who">${record.driver} · ${record.team}</span>
+                            </span>
+                        </button>`).join('')}
+                </div>`}
+        </article>`;
+};
+
+const mgSeasonEnd = data => `
     <article class="mg-card mg-season">
         ${mgTitle('Сезон завершён')}
-        <p>Все этапы календаря пройдены. Итоги доступны в разделах «Результаты» и «Статистика».</p>
-        <div class="mg-season-actions">
-            <button type="button" class="mg-btn" data-mg-tab="results">Результаты</button>
-            <button type="button" class="mg-btn" data-mg-tab="calendar">Календарь</button>
-        </div>
+        ${mgSeasonAwards(data)}
     </article>`;
 
 /* ---------- Рендер ---------- */
 
+const getF1ChampionshipNumber = (year = new Date().getFullYear()) => {
+  const firstSeason = 1950;
+  return year - firstSeason + 1;
+};
+
 const mgToolbar = () => `
     <header class="mg-toolbar">
-        <span class="mg-toolbar-center">77 чемпионат мира Formula 1</span>
+        <span class="mg-toolbar-center">
+            ${getF1ChampionshipNumber()} чемпионат мира Formula 1
+        </span>
     </header>`;
 
 const mgRender = (root = document.getElementById('mgRoot')) => {
@@ -1837,9 +2079,9 @@ const mgRender = (root = document.getElementById('mgRoot')) => {
 
     root.innerHTML = `${mgToolbar()}${!data.nextGP
         ? `<div class="mg-layout">
-               <div class="mg-main">${mgSeasonEnd()}</div>
-               <aside class="mg-side">
-                   ${mgStatCards(data)}
+               <div class="mg-main">${mgSeasonEnd(data)}</div>
+               <aside class="mg-side mg-side--season">
+                   ${mgTrackRecordsCard(data)}
                    ${mgBirthdayCard(data)}
                </aside>
            </div>`
@@ -1849,6 +2091,7 @@ const mgRender = (root = document.getElementById('mgRoot')) => {
                </div>
                <aside class="mg-side">
                    ${mgStatCards(data)}
+                   ${mgTrackRecordsCard(data)}
                    ${mgBirthdayCard(data)}
                </aside>
            </div>`}`;
@@ -1893,6 +2136,14 @@ const mgBind = root => {
             event.preventDefault();
             mgGridRevealed = true;
             mgRender();
+            return;
+        }
+
+        const record = event.target.closest('.mg-record[data-track-id]');
+        if (record) {
+            event.preventDefault();
+            const track = getTrackById(record.dataset.trackId);
+            if (track && typeof openTrackModal === 'function') openTrackModal(track);
             return;
         }
 
